@@ -31,12 +31,16 @@ public class RouteAccessTests(ProductionFixture fixture) : TestBase(fixture)
         "GET /sign-in-failed",
         "GET /sign-in/code",
         "GET /sign-in/provider",
+        "GET /v0/{**path}",
+        "GET /v1/{**path}",
         "POST /auth/sign-out",
         "POST /health/live",
         "POST /health/ready",
         "POST /setup",
         "POST /sign-in",
-        "POST /sign-in/code"
+        "POST /sign-in/code",
+        "POST /v0/{**path}",
+        "POST /v1/{**path}"
     ];
 
     private ApiKeyTestData Key => Data.Of<ApiKeyTestData>();

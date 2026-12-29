@@ -24,6 +24,7 @@ public static class ActivityConfiguration
         services.AddHostedService<RequestLogWriter>();
         services.AddSingleton<IRequestLogReader, RequestLogReader>();
         services.AddSingleton<IActivityReader, ActivityReader>();
+        services.AddSingleton<IKeyUsageReader, KeyUsageReader>();
         services.AddDemoData<ActivityDemoData>();
         services.AddTransient<IStartupFilter, RequestRecording>();
         services.ConfigureMarten(options => options.IndexRequests());

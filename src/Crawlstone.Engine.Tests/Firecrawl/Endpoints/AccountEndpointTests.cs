@@ -22,6 +22,22 @@ public class AccountEndpointTests(ScrapingFixture fixture) : CompatTestBase(fixt
         }
         """;
 
+    private const string Tokens =
+        """
+        {
+          "success": true,
+          "data": {
+            "remainingTokens": 1000000000, "planTokens": 1000000000,
+            "billingPeriodStart": null, "billingPeriodEnd": null
+          }
+        }
+        """;
+
+    private const string NoPeriods =
+        """
+        { "success": true, "periods": [] }
+        """;
+
     private const string Queue =
         """
         {
@@ -41,6 +57,9 @@ public class AccountEndpointTests(ScrapingFixture fixture) : CompatTestBase(fixt
 
     [Theory]
     [InlineData(GetCreditUsageEndpoint.Route, Credits)]
+    [InlineData(GetTokenUsageEndpoint.Route, Tokens)]
+    [InlineData(GetCreditHistoryEndpoint.Route, NoPeriods)]
+    [InlineData(GetTokenHistoryEndpoint.Route, NoPeriods)]
     [InlineData(GetQueueStatusEndpoint.Route, Queue)]
     [InlineData(GetConcurrencyEndpoint.Route, Idle)]
     public async Task Answers_What_Firecrawls_Clients_Read(string url, string expected)
@@ -81,6 +100,10 @@ public class AccountEndpointTests(ScrapingFixture fixture) : CompatTestBase(fixt
 
     [Theory]
     [InlineData(GetCreditUsageEndpoint.Route)]
+    [InlineData(GetTokenUsageEndpoint.Route)]
+    [InlineData(GetCreditHistoryEndpoint.Route)]
+    [InlineData(GetTokenHistoryEndpoint.Route)]
+    [InlineData(GetTeamActivityEndpoint.Route)]
     [InlineData(GetQueueStatusEndpoint.Route)]
     [InlineData(GetConcurrencyEndpoint.Route)]
     public async Task Given_No_Key_The_Answer_Is_401(string url)

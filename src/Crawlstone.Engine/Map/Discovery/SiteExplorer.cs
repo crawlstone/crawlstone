@@ -51,7 +51,11 @@ internal sealed class SiteExplorer(SiteSitemaps sitemaps, StartPageReader startP
 
         if (links.Count == 0 && FailureOf(run, sources) is { } failure) throw new CrawlstoneException(failure);
 
-        return new MapFindings(links, WarningsOf(run, sources));
+        bool? sitemapFound = request.Sitemap is SitemapMode.Skip
+            ? null
+            : listed.IsFound;
+
+        return new MapFindings(links, WarningsOf(run, sources), sitemapFound);
     }
 
     private async Task<SitemapPages> ReadSitemapsAsync(MapRun run, Uri site, MapScope scope) =>

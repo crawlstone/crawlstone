@@ -20,6 +20,10 @@ public enum ErrorCode
     RobotsDenied,
     NotFound,
     /// <summary>
+    /// The endpoint existed at Firecrawl once and has a successor.
+    /// </summary>
+    Gone,
+    /// <summary>
     /// Only a cached result was asked for, and there is none.
     /// </summary>
     NotCached,

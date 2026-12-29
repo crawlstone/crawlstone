@@ -32,6 +32,8 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
   crawl with a `prompt` is refused.
 - Pages closed by robots.txt fail with 403.
 - Credits count lower: 1 for a search of 10 hits or a whole PDF. A credit budget in your app lets more through.
+- Past usage is counted from the request log, so it ends where the log does (`RETENTION_REQUEST_LOG_DAYS`).
+- Feedback is accepted and dropped.
 - The SDK repeats a timeout four times, so a page that takes 60 seconds takes four minutes to fail.
 - `watcher()` of the SDKs works over a WebSocket. A key can have 10 open at once, any more ask again and again instead.
   The JavaScript SDK sends its key in the header `Sec-WebSocket-Protocol`, so don't let your proxy log that one.
@@ -42,4 +44,10 @@ doesn't read `FIRECRAWL_API_URL`, so pass `api_url` in the code. The .NET SDK re
 - Webhook metadata comes back as text, `3` as `"3"` and `true` as `"true"`, without entries that are `null`.
 - `zeroDataRetention` keeps a page out of the cache, but the request log still has its address. So it is with
   `lockdown`, which a crawl refuses.
-- Not available: `/v2/parse`, `/v2/extract`, and formats such as `branding` and `changeTracking`.
+- A search has the sources `web`, `news` and `images` and the categories `github`, `pdf` and `research`. Others beside
+  them are left out with a warning.
+- A search has no country unless you send one, and a hit comes with the engine's short text, not passages of the page.
+- `search` in a map puts the pages that fit first and leaves none out.
+- Not available: `/v2/parse`, agents, browser sessions, monitors, Firecrawl's own indexes, and formats such as
+  `branding` and `changeTracking`. The refusal says what to use instead.
+- `/v1` and `/v2/extract` answer 410, as at Firecrawl.

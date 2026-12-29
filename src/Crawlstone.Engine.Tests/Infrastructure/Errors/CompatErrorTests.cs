@@ -1,7 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.ApiKeys.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
+using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.ApiKeys.Support;
 using Crawlstone.Engine.Tests.Infrastructure.Errors.Support;
 using Crawlstone.Engine.Tests.Testing.Http;
@@ -24,6 +28,7 @@ public class CompatErrorTests(AppFixture fixture) : TestBase(fixture)
     [InlineData(ErrorCode.BlockedAddress, 400, "BLOCKED_ADDRESS")]
     [InlineData(ErrorCode.RobotsDenied, 403, "ROBOTS_DENIED")]
     [InlineData(ErrorCode.NotFound, 404, "NOT_FOUND")]
+    [InlineData(ErrorCode.Gone, 410, "GONE")]
     [InlineData(ErrorCode.NotCached, 404, "SCRAPE_NO_CACHED_DATA")]
     [InlineData(ErrorCode.LockdownMiss, 404, "SCRAPE_LOCKDOWN_CACHE_MISS")]
     [InlineData(ErrorCode.IdempotencyConflict, 400, "IDEMPOTENCY_CONFLICT")]
@@ -31,9 +36,9 @@ public class CompatErrorTests(AppFixture fixture) : TestBase(fixture)
     [InlineData(ErrorCode.TooLarge, 413, "TOO_LARGE")]
     [InlineData(ErrorCode.Unprocessable, 422, "UNPROCESSABLE")]
     [InlineData(ErrorCode.RateLimited, 429, "RATE_LIMITED")]
-    [InlineData(ErrorCode.DnsFailed, 422, "DNS_FAILED")]
+    [InlineData(ErrorCode.DnsFailed, 422, "SCRAPE_DNS_RESOLUTION_ERROR")]
     [InlineData(ErrorCode.ConnectionFailed, 422, "CONNECTION_FAILED")]
-    [InlineData(ErrorCode.TlsFailed, 422, "TLS_FAILED")]
+    [InlineData(ErrorCode.TlsFailed, 422, "SCRAPE_SSL_ERROR")]
     [InlineData(ErrorCode.LlmUnavailable, 503, "LLM_UNAVAILABLE")]
     [InlineData(ErrorCode.SearchUnavailable, 503, "SEARCH_UNAVAILABLE")]
     [InlineData(ErrorCode.Unavailable, 503, "UNAVAILABLE")]
@@ -121,6 +126,39 @@ public class CompatErrorTests(AppFixture fixture) : TestBase(fixture)
 
         // Assert
         result.Assert.CompatRefusal("url");
+    }
+
+    [Theory]
+    [InlineData(ErrorCode.Timeout, 408, true)]
+    [InlineData(ErrorCode.DnsFailed, 422, true)]
+    [InlineData(ErrorCode.Internal, 500, true)]
+    [InlineData(ErrorCode.InvalidRequest, 400, false)]
+    [InlineData(ErrorCode.NotFound, 404, false)]
+    public async Task Given_Work_That_Failed_On_Its_Way_The_Answer_Has_The_Id_Of_The_Request_Log(
+        ErrorCode code, int status, bool hasId)
+    {
+        // Act
+        var result = await GetAsync($"/v2/test/problem/{code}", status);
+
+        // Assert
+        var id = JsonNode.Parse(result.ReadAsText())!["jobId"]?.GetValue<Guid>();
+        id.Should().Be(hasId ? result.RequestId : null);
+    }
+
+    [Theory]
+    [InlineData("url", """["url"]""")]
+    [InlineData("formats[1].quality", """["formats",1,"quality"]""")]
+    [InlineData("headers.X-Key…", """["headers","X-Key…"]""")]
+    [InlineData("headers.5", """["headers","5"]""")]
+    public void Given_A_Field_Its_Path_Is_The_List_Of_Names_And_Indexes_The_Sdks_Read(string field, string path)
+    {
+        // Act
+        var detail = CompatErrorDetail.Of(field, "");
+
+        // Assert
+        var expected = JsonNode.Parse(path);
+        var actual = JsonSerializer.SerializeToNode(detail.Path, CrawlstoneJson.Options);
+        JsonNode.DeepEquals(actual, expected).Should().BeTrue($"{actual}");
     }
 
     [Theory]

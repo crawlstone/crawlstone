@@ -137,6 +137,9 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
     [InlineData("""{ "query": "a", "sources": ["papers"] }""", "sources[0]")]
     [InlineData("""{ "query": "a", "categories": ["developer"] }""", "categories[0]")]
     [InlineData("""{ "query": "a", "categories": ["github"], "includeDomains": ["a.test"] }""", "includeDomains")]
+    [InlineData("""{ "query": "a", "includeDomains": ["a.test"], "excludeDomains": ["A.test"] }""", "includeDomains")]
+    [InlineData("""{ "query": "a", "date": { } }""", "date")]
+    [InlineData("""{ "query": "a", "date": { "from": "2026-02-02", "to": "2026-02-01" } }""", "date")]
     [InlineData("""{ "query": "a", "tbs": "qdr:n" }""", "tbs")]
     [InlineData("""{ "query": "a", "tbs": "qdr:d", "date": { "from": "2026-01-01" } }""", "date")]
     [InlineData("""{ "query": "a", "timeout": 1 }""", "timeout")]
@@ -161,8 +164,7 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         var result = await SearchAsync(JsonNode.Parse(request)!, 400);
 
         // Assert
-        result.Assert.CompatError("INVALID_REQUEST");
-        Body(result)["details"]![0]!["path"]!.GetValue<string>().Should().Be(field);
+        result.Assert.CompatRefusal(field);
     }
 
     [Fact]
@@ -225,7 +227,7 @@ public class PostCompatSearchEndpointTests(SearchingFixture fixture) : Searching
         var result = await SearchAsync(new { query = Searching.Query, location = new string('a', 201) }, 400);
 
         // Assert
-        Body(result)["details"]![0]!["path"]!.GetValue<string>().Should().Be("location");
+        result.Assert.CompatRefusal("location");
     }
 
     [Fact]

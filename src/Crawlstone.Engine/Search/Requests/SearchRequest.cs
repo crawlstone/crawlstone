@@ -83,7 +83,9 @@ public sealed class SearchRequestValidator : AbstractValidator<SearchRequest>
 
     private const int MaxLimit = 100;
 
-    private const int MaxDomains = 20;
+    private const int MaxIncluded = 20;
+
+    private const int MaxExcluded = 500;
 
     private const int MinTimeoutMs = 1_000;
 
@@ -123,8 +125,8 @@ public sealed class SearchRequestValidator : AbstractValidator<SearchRequest>
             .MaximumLength(MaxLocationLength)
             .WithMessage($"The location can have up to {MaxLocationLength} characters.");
 
-        RuleFor(request => request.IncludeDomains).HasNoProblem(ProblemOfDomains);
-        RuleFor(request => request.ExcludeDomains).HasNoProblem(ProblemOfDomains);
+        RuleFor(request => request.IncludeDomains).HasNoProblem(domains => ProblemOf(domains, MaxIncluded));
+        RuleFor(request => request.ExcludeDomains).HasNoProblem(domains => ProblemOf(domains, MaxExcluded));
 
         RuleFor(request => request.TimeoutMs)
             .InclusiveBetween(MinTimeoutMs, MaxTimeoutMs)
@@ -153,9 +155,9 @@ public sealed class SearchRequestValidator : AbstractValidator<SearchRequest>
             _ => false
         };
 
-    private static string? ProblemOfDomains(IReadOnlyList<string> domains)
+    private static string? ProblemOf(IReadOnlyList<string> domains, int most)
     {
-        if (domains.Count > MaxDomains) return $"There can be up to {MaxDomains} domains.";
+        if (domains.Count > most) return $"There can be up to {most} domains.";
 
         return domains.All(domain => Domains.HostOf(domain) is not null)
             ? null

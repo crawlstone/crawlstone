@@ -40,7 +40,7 @@ Other headers do go out.
 | `timeRange` | | `day`, `week`, `month`, `year`, or `{"from": "2026-01-01", "to": "2026-01-31"}` |
 | `country` | | A two-letter code, such as `at` |
 | `language` | | A code such as `de` or `de-AT` |
-| `includeDomains`, `excludeDomains` | | Up to 20 domains each. Subdomains count too |
+| `includeDomains`, `excludeDomains` | | Up to 20 and up to 500 domains. Subdomains count too |
 | `safeSearch` | `false` | Filters adult results |
 | `timeoutMs` | `60000` | Time for the search and all its scrapes, up to 300,000 |
 | `scrape` | | Scrapes every hit |

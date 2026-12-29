@@ -67,6 +67,9 @@ internal sealed class SiteMapper(RequestLog log, SiteExplorer explorer, AddressR
             ? [.. findings.Warnings, $"The site has more pages than the limit of {request.Limit}."]
             : findings.Warnings;
 
-        return new MapResult([.. ranked.Take(request.Limit)], warnings);
+        return new MapResult([.. ranked.Take(request.Limit)], warnings)
+        {
+            SitemapFound = findings.SitemapFound
+        };
     }
 }

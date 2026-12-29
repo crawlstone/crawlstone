@@ -11,7 +11,7 @@ public class CompatMapMapperTests
     public void Given_No_Options_The_Map_Has_The_Defaults_Of_Firecrawl()
     {
         // Act
-        var (request, warnings) = MapOf("""{ "url": "shop.example", "origin": "js-sdk@1" }""");
+        var (request, warnings) = MapOf("""{ "url": "shop.example", "origin": "js-sdk@1", "redactPII": false }""");
 
         // Assert
         request.Limit.Should().Be(5_000);
@@ -53,6 +53,10 @@ public class CompatMapMapperTests
     [InlineData("""{ "url": "a.test", "redactPII": true }""", "`redactPII`")]
     [InlineData("""{ "url": "a.test", "threatProtection": { "mode": "normal" } }""", "`threatProtection`")]
     [InlineData("""{ "url": "a.test", "somethingNew": 1 }""", "`somethingNew`")]
+    [InlineData("""{ "url": "a.test", "deduplicateSimilarURLs": true }""", "`deduplicateSimilarURLs`")]
+    [InlineData("""{ "url": "a.test", "ignoreSitemap": true }""", "`ignoreSitemap`")]
+    [InlineData("""{ "url": "a.test", "Authorization: Bearer x": 1 }""", "`Authorization…`")]
+    [InlineData("""{ "url": "a.test", "timeout": 600000 }""", "`timeout`")]
     public void Given_An_Option_That_Does_Nothing_Here_The_Answer_Warns(string body, string named)
     {
         // Act

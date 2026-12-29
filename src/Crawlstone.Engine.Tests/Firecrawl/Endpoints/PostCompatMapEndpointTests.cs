@@ -20,7 +20,8 @@ public class PostCompatMapEndpointTests(MappingFixture fixture) : MappingTestBas
             {
               "success": true,
               "links": [{ "url": "{{site.Url("/")}}" }, { "url": "{{site.Url("/preise")}}", "title": "Preise" }],
-              "data": { "links": ["{{site.Url("/")}}", "{{site.Url("/preise")}}"] }
+              "data": { "links": ["{{site.Url("/")}}", "{{site.Url("/preise")}}"] },
+              "sitemapFound": false
             }
             """;
 
@@ -28,7 +29,28 @@ public class PostCompatMapEndpointTests(MappingFixture fixture) : MappingTestBas
         var result = await SendAsync($$"""{ "url": "{{site.Url("/")}}", "origin": "js-sdk" }""", 200);
 
         // Assert
-        JsonNode.DeepEquals(Body(result), JsonNode.Parse(expected)).Should().BeTrue(result.ReadAsText());
+        var body = Body(result).AsObject();
+        body.Remove("id", out var id);
+        id!.GetValue<Guid>().Should().Be(result.RequestId);
+        JsonNode.DeepEquals(body, JsonNode.Parse(expected)).Should().BeTrue(result.ReadAsText());
+    }
+
+    [Theory]
+    [InlineData("include", "/a", true)]
+    [InlineData("include", "https://elsewhere.test/a", true)]
+    [InlineData("include", null, false)]
+    [InlineData("skip", "/a", null)]
+    public async Task Says_Whether_A_Sitemap_Lists_An_Address(string sitemap, string? listed, bool? found)
+    {
+        // Arrange
+        var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html("<a href='/b'>B</a>"));
+        if (listed is not null) site.Answer("/sitemap.xml", SitemapAnswers.Of(new Uri(site.Url("/"), listed)));
+
+        // Act
+        var result = await SendAsync($$"""{ "url": "{{site.Url("/")}}", "sitemap": "{{sitemap}}" }""", 200);
+
+        // Assert
+        (Body(result)["sitemapFound"]?.GetValue<bool>()).Should().Be(found);
     }
 
     [Theory]
