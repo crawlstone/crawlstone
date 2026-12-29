@@ -434,6 +434,21 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public async Task Given_A_Host_No_Domain_Can_Have_The_Other_Hits_Stay()
+    {
+        // Arrange
+        var host = string.Concat(Enumerable.Repeat("ü.", 60)) + "example";
+        _searches.SearXng.Finds($"https://{host}/", "https://b.example/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Hits.Should().ContainSingle();
+        outcome.Hits[0].Url.Should().Be("https://b.example/");
+    }
+
+    [Fact]
     public async Task Given_One_Page_In_Several_Spellings_It_Is_One_Hit()
     {
         // Arrange
