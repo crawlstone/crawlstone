@@ -41,9 +41,9 @@ internal sealed partial class EgressGateway(
     }
 
     // Lets whoever has the session's password out through its egress, until it is disposed
-    public GatewaySession Open(Egress egress)
+    public GatewaySession Open(Egress egress, ProxyTraffic? traffic = null)
     {
-        var session = new GatewaySession(egress, Close);
+        var session = new GatewaySession(egress, traffic ?? new ProxyTraffic(), Close);
         _sessions[session.Authorization] = session;
 
         return session;
@@ -55,7 +55,7 @@ internal sealed partial class EgressGateway(
             : _sessions.GetValueOrDefault(authorization);
 
     // Connects to a site for a session, or throws the `CrawlstoneException` that says why not
-    public async Task<Stream> DialAsync(Uri target, Egress egress, CancellationToken cancellationToken)
+    public async Task<Stream> DialAsync(Uri target, GatewaySession session, CancellationToken cancellationToken)
     {
         // Whatever the name: a page that reaches the gateway through itself would do so again and again
         if (target.Port == Port) throw new CrawlstoneException(new CrawlstoneError(
@@ -64,7 +64,7 @@ internal sealed partial class EgressGateway(
         try
         {
             var site = new DnsEndPoint(target.IdnHost, target.Port);
-            return await network.DialAsync(site, egress, cancellationToken);
+            return await network.DialAsync(site, session.Egress, cancellationToken, traffic: session.Traffic);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

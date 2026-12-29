@@ -90,6 +90,11 @@ public sealed record RequestRecord
     public ModelUsage? Tokens { get; init; }
 
     /// <summary>
+    /// The bytes that went to and from proxies for it, <c>null</c> when none did.
+    /// </summary>
+    public long? ProxyBytes { get; init; }
+
+    /// <summary>
     /// The warnings of a successful request, at most 20.
     /// </summary>
     public IReadOnlyList<string> Warnings { get; init; } = [];

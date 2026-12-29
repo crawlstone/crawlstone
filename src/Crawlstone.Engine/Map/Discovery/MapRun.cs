@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Map.Requests;
 
@@ -9,7 +10,8 @@ internal sealed record MapRun(
     MapRequest Request,
     Caller Caller,
     Deadline Deadline,
-    AddressShare Share
+    AddressShare Share,
+    ProxyTraffic Traffic
 )
 {
     // One more than asked for tells that there are more. A search has to see them all before it can put them in order

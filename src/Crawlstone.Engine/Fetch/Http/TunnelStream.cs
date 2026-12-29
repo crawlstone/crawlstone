@@ -1,7 +1,7 @@
 namespace Crawlstone.Engine.Fetch.Http;
 
 // Hides a TLS proxy's SslStream: SocketsHttpHandler would take it for the site's and send https unencrypted
-internal sealed class TunnelStream(Stream inner) : Stream
+internal class TunnelStream(Stream inner) : Stream
 {
     public override bool CanRead => inner.CanRead;
 

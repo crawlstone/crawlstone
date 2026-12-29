@@ -33,7 +33,7 @@ internal sealed class HttpRung(
 
             if (request.Purpose is FetchPurpose.Page)
             {
-                var verdict = await robots.CheckAsync(url, new RobotsAccess(egress, request.SkipTls), ct);
+                var verdict = await robots.CheckAsync(url, RobotsAccess.For(request, egress), ct);
                 if (isNewOrigin) verdict.ThrowIfDenied();
 
                 delay = verdict.CrawlDelay > delay ? verdict.CrawlDelay : delay;
@@ -52,6 +52,7 @@ internal sealed class HttpRung(
             Headers = request.Headers,
             SkipTls = request.SkipTls,
             Purpose = request.Purpose,
+            Traffic = request.Traffic,
             Languages = request.Languages
         };
     }

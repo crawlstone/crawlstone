@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Fetch;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Map.Discovery;
@@ -198,7 +199,8 @@ public class SiteMapperTests(MappingFixture fixture) : MappingTestBase(fixture)
         };
 
         // Act
-        var findings = await explorer.ExploreAsync(new MapRun(request, Member, deadline, share), Ct);
+        var run = new MapRun(request, Member, deadline, share, new ProxyTraffic());
+        var findings = await explorer.ExploreAsync(run, Ct);
 
         // Assert
         findings.Warnings.Should().Equal("The time of 2 seconds was over before everything was read.");

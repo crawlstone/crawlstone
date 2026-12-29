@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Scrape.Requests;
 
 namespace Crawlstone.Engine.Map.Sitemaps;
@@ -35,6 +36,8 @@ internal sealed class SitemapReading(
     public TimeSpan Limit { get; init; } = TimeSpan.FromSeconds(60);
 
     public SitemapCaching Caching { get; init; }
+
+    public ProxyTraffic Traffic { get; init; } = new();
 
     public IReadOnlyList<SitemapPage> Pages => _pages;
 

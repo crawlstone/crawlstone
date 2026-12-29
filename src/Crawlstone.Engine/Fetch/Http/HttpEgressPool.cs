@@ -49,11 +49,9 @@ internal sealed class HttpEgressPool : IDisposable
         }
     }
 
-    // A way out, which takes a new connection for each request when it `isSingleUse`
-    public HttpEgress Rent(Egress egress, bool skipTls, bool isSingleUse = false)
+    public HttpEgress Rent(Egress egress, bool skipTls)
     {
-        var timeout = TimeSpan.FromSeconds(_options.CurrentValue.ConnectTimeoutSeconds);
-        var key = new HttpEgressKey(egress, skipTls, isSingleUse, timeout);
+        var key = KeyOf(egress, skipTls);
 
         lock (_lock)
         {
@@ -61,17 +59,35 @@ internal sealed class HttpEgressPool : IDisposable
 
             if (!_senders.TryGetValue(key, out var pooled))
             {
-                pooled = new PooledSender(new HttpMessageInvoker(CreateHandler(key)));
+                pooled = CreateSender(key, ConnectionLifetime);
                 _senders[key] = pooled;
             }
 
             pooled.Users++;
 
-            return new HttpEgress(pooled.Sender, () => Return(pooled));
+            return new HttpEgress(pooled.Sender, pooled.Traffic, () => Return(pooled));
         }
     }
 
-    private SocketsHttpHandler CreateHandler(HttpEgressKey key)
+    // For one request, whose connection no other gets to use and which closes with the answer
+    public HttpEgress RentAlone(Egress egress, bool skipTls)
+    {
+        var own = CreateSender(KeyOf(egress, skipTls), TimeSpan.Zero);
+
+        return new HttpEgress(own.Sender, own.Traffic, own.Sender.Dispose);
+    }
+
+    private HttpEgressKey KeyOf(Egress egress, bool skipTls) =>
+        new(egress, skipTls, TimeSpan.FromSeconds(_options.CurrentValue.ConnectTimeoutSeconds));
+
+    private PooledSender CreateSender(HttpEgressKey key, TimeSpan lifetime)
+    {
+        var traffic = new SiteTraffic(key.Egress.Proxy);
+
+        return new PooledSender(new HttpMessageInvoker(CreateHandler(key, lifetime, traffic)), traffic);
+    }
+
+    private SocketsHttpHandler CreateHandler(HttpEgressKey key, TimeSpan lifetime, SiteTraffic traffic)
     {
         var handler = new SocketsHttpHandler
         {
@@ -81,7 +97,7 @@ internal sealed class HttpEgressPool : IDisposable
             // Dialing keeps the limit itself, step by step, and the handshake comes on top
             ConnectTimeout = key.ConnectTimeout * ConnectSteps,
 
-            PooledConnectionLifetime = key.IsSingleUse ? TimeSpan.Zero : ConnectionLifetime,
+            PooledConnectionLifetime = lifetime,
             AutomaticDecompression = DecompressionMethods.All,
 
             // A trace header would tell every site that Crawlstone asks
@@ -93,12 +109,12 @@ internal sealed class HttpEgressPool : IDisposable
 
         if (key.SkipTls) handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
 
-        Route(handler, key);
+        Route(handler, key, traffic);
 
         return handler;
     }
 
-    private void Route(SocketsHttpHandler handler, HttpEgressKey key)
+    private void Route(SocketsHttpHandler handler, HttpEgressKey key, SiteTraffic traffic)
     {
         var egress = key.Egress;
 
@@ -112,9 +128,15 @@ internal sealed class HttpEgressPool : IDisposable
         }
 
         handler.Proxy = new PoolWebProxy(proxy);
-        handler.ConnectCallback = async (context, ct) => proxy.Carries(context.InitialRequestMessage.RequestUri!)
-            ? await _network.DialProxyAsync(proxy, ct)
-            : await _network.DialAsync(context.DnsEndPoint, egress, ct);
+        handler.ConnectCallback = async (context, ct) =>
+        {
+            var url = context.InitialRequestMessage.RequestUri!;
+            var moved = traffic.Of(url);
+
+            return proxy.Carries(url)
+                ? await _network.DialProxyAsync(proxy, ct, traffic: moved)
+                : await _network.DialAsync(context.DnsEndPoint, egress, ct, traffic: moved);
+        };
     }
 
     private void Return(PooledSender pooled)

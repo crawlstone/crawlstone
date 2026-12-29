@@ -45,7 +45,7 @@ internal sealed class CarriedAnswers(EgressNetwork network)
     private async Task EnsureProxyIsNotBusyAsync(HttpVisit visit, CancellationToken cancellationToken)
     {
         var failure = await network.FindSecureFailureAsync(
-            visit.Url.IdnHost, visit.Egress, ProxyLogins.QuestionLimit, cancellationToken);
+            visit.Url.IdnHost, visit.Egress, ProxyLogins.QuestionLimit, cancellationToken, visit.Traffic);
 
         if (failure is not null && NetworkFailures.IsBusy(failure)) throw failure;
     }
@@ -56,5 +56,6 @@ internal sealed class CarriedAnswers(EgressNetwork network)
 
     private Task<CrawlstoneException?> FindFailureAsync(HttpVisit visit, CancellationToken cancellationToken) =>
         network.FindFailureAsync(
-            new DnsEndPoint(visit.Url.IdnHost, visit.Url.Port), visit.Egress, cancellationToken);
+            new DnsEndPoint(visit.Url.IdnHost, visit.Url.Port), visit.Egress, cancellationToken,
+            traffic: visit.Traffic);
 }

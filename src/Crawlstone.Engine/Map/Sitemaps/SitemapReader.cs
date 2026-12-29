@@ -108,7 +108,10 @@ internal sealed class SitemapReader(
             Country: options.Country,
             Languages: options.Languages,
             Timeout: reading.TimeLeft,
-            Purpose: FetchPurpose.Sitemap);
+            Purpose: FetchPurpose.Sitemap)
+        {
+            Traffic = reading.Traffic
+        };
 
         try
         {

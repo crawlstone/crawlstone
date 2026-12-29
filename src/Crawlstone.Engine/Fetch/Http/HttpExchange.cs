@@ -51,10 +51,27 @@ internal sealed class HttpExchange(
         HttpVisit visit, Version version, bool logsIn, CancellationToken cancellationToken)
     {
         // Some proxies read the first request of a connection and hand on all others as they are, password included
-        var isSingleUse = visit.Carrier?.Credentials is not null;
+        var isAlone = visit.Carrier?.Credentials is not null;
 
         using var message = CreateMessage(visit, version, logsIn);
-        using var egress = pool.Rent(visit.Egress, visit.SkipTls, isSingleUse);
+        using var egress = isAlone
+            ? pool.RentAlone(visit.Egress, visit.SkipTls)
+            : pool.Rent(visit.Egress, visit.SkipTls);
+
+        try
+        {
+            return await SendAsync(egress, message, visit, logsIn, cancellationToken);
+        }
+        finally
+        {
+            visit.Traffic.Add(egress.TakeTraffic(visit.Url));
+        }
+    }
+
+    private async Task<HttpAnswer> SendAsync(
+        HttpEgress egress, HttpRequestMessage message, HttpVisit visit, bool logsIn,
+        CancellationToken cancellationToken)
+    {
         using var response = await AskAsync(egress, message, visit, cancellationToken);
 
         var answer = HttpAnswer.Of(visit.Url, response, []);
@@ -65,7 +82,7 @@ internal sealed class HttpExchange(
         if (isAskedFor)
         {
             response.Dispose();
-            return await SendAsync(visit, version, logsIn: true, cancellationToken);
+            return await SendAsync(visit, message.Version, logsIn: true, cancellationToken);
         }
 
         await _carried.EnsureOfSiteAsync(visit, answer, cancellationToken);

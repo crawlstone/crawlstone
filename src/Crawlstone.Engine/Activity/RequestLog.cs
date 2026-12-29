@@ -26,9 +26,7 @@ public sealed class RequestLog(RequestQueue queue, IHttpContextAccessor http, Id
             ? null
             : KindOf(call);
 
-        var entry = called == kind && call?.Features.Get<RequestEntry>() is { } own
-            ? own
-            : NewEntry(ids.New());
+        var entry = EntryOf(kind, called, call?.Features.Get<RequestEntry>());
 
         var start = time.GetTimestamp();
 
@@ -72,6 +70,18 @@ public sealed class RequestLog(RequestQueue queue, IHttpContextAccessor http, Id
             if (KindOf(context) is { } kind && context.User.Identity is { IsAuthenticated: true })
                 queue.Add(entry.ToRecord(kind, context.User.Caller, time.GetElapsedTime(start)));
         }
+    }
+
+    private RequestEntry EntryOf(RequestKind kind, RequestKind? called, RequestEntry? outer)
+    {
+        if (called is null || outer is null) return NewEntry(ids.New());
+        if (called == kind) return outer;
+
+        // No record of its own, so the call's has to tell what it moved
+        return new RequestEntry(ids.New(), time.GetUtcNow())
+        {
+            Traffic = outer.Traffic
+        };
     }
 
     private RequestEntry NewEntry(Guid id) => new(id, time.GetUtcNow());

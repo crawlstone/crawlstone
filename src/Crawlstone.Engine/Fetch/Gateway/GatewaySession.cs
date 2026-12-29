@@ -30,9 +30,10 @@ internal sealed class GatewaySession : IDisposable
 
     private long _bytes;
 
-    public GatewaySession(Egress egress, Action<GatewaySession> onDisposed)
+    public GatewaySession(Egress egress, ProxyTraffic traffic, Action<GatewaySession> onDisposed)
     {
         Egress = egress;
+        Traffic = traffic;
         _onDisposed = onDisposed;
         Password = RandomNumberGenerator.GetHexString(64, lowercase: true);
 
@@ -41,6 +42,8 @@ internal sealed class GatewaySession : IDisposable
     }
 
     public Egress Egress { get; }
+
+    public ProxyTraffic Traffic { get; }
 
     public string Password { get; }
 

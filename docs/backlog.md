@@ -44,6 +44,10 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 - A crawl's page counts the pages read without actions, but doesn't list them.
 - After a freeze of 100 s, pages can be fetched twice.
 - A country with several languages is searched in one of them. A hit's `9/1/2025` is read as September 1st.
+- The proxy traffic of a crawl's own sitemaps is in no record, only that of its pages. A page several requests wait for
+  counts for the first, and what comes after that one hung up is missing.
+- Requests that ask one https site through one proxy at once can swap their traffic, and so can any plain-http requests
+  through a proxy without a password. The sum is right.
 
 **Dashboard**
 - Over a slow line the first letters typed into a refused field of the settings form can get lost: its fields aren't bound

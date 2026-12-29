@@ -39,12 +39,13 @@ internal sealed class EgressNetwork(
 
     // Each step gets the connect timeout or limit of its own, so it shows whether proxy or site did not answer
     public async Task<Stream> DialAsync(
-        DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null)
+        DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null,
+        ProxyTraffic? traffic = null)
     {
         if (egress.Proxy is not { } proxy) return await DialSiteAsync(site, cancellationToken, limit);
 
         await guard.EnsureProxiedAsync(site.Host, site.Port, cancellationToken);
-        var stream = await DialProxyAsync(proxy, cancellationToken, limit);
+        var stream = await DialProxyAsync(proxy, cancellationToken, limit, traffic);
 
         try
         {
@@ -71,11 +72,12 @@ internal sealed class EgressNetwork(
 
     // What keeps a connection to a site from opening, or null when it opened
     public async Task<CrawlstoneException?> FindFailureAsync(
-        DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null)
+        DnsEndPoint site, Egress egress, CancellationToken cancellationToken, TimeSpan? limit = null,
+        ProxyTraffic? traffic = null)
     {
         try
         {
-            await using var stream = await DialAsync(site, egress, cancellationToken, limit);
+            await using var stream = await DialAsync(site, egress, cancellationToken, limit, traffic);
             return null;
         }
         catch (CrawlstoneException failure)
@@ -86,8 +88,9 @@ internal sealed class EgressNetwork(
 
     // Tries port 443, for a proxy that refuses others: the site may not listen there, so only the proxy's word counts
     public Task<CrawlstoneException?> FindSecureFailureAsync(
-        string host, Egress egress, TimeSpan limit, CancellationToken cancellationToken) =>
-        FindFailureAsync(new DnsEndPoint(host, SecurePort), egress, cancellationToken, limit);
+        string host, Egress egress, TimeSpan limit, CancellationToken cancellationToken,
+        ProxyTraffic? traffic = null) =>
+        FindFailureAsync(new DnsEndPoint(host, SecurePort), egress, cancellationToken, limit, traffic);
 
     // A connection to a site: to an address just checked, or through the system proxy
     public Task<Stream> DialSiteAsync(
@@ -112,14 +115,16 @@ internal sealed class EgressNetwork(
 
     // A pool proxy may be private only where the owner said so; a public one is reached through the system proxy too
     public async Task<Stream> DialProxyAsync(
-        EgressProxy proxy, CancellationToken cancellationToken, TimeSpan? limit = null)
+        EgressProxy proxy, CancellationToken cancellationToken, TimeSpan? limit = null, ProxyTraffic? traffic = null)
     {
         try
         {
             var stream = await ReachProxyAsync(proxy, limit, cancellationToken);
             _contacts.Note(proxy, isLetIn: false);
 
-            return stream;
+            return traffic is null
+                ? stream
+                : new MeteredStream(stream, traffic);
         }
         catch (CrawlstoneException exception)
         {

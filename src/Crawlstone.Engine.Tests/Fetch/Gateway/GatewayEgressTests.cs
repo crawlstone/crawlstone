@@ -53,6 +53,29 @@ public class GatewayEgressTests : GatewayTestBase
         proxy.Targets.Should().Equal(host.Url("/").Authority, host.SecureUrl("/").Authority);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Session_Behind_A_Proxy_Its_Traffic_Is_Counted_Both_Ways(bool isSecure)
+    {
+        // Arrange
+        const int size = 100_000;
+        await using var proxy = new TestProxy();
+        var traffic = new ProxyTraffic();
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(new string('x', size)));
+        using var session = Gateway.Open(Through(proxy.Address, null), traffic);
+        using var direct = Gateway.Open(Egress.Direct);
+        var url = isSecure ? host.SecureUrl("/") : host.Url("/");
+
+        // Act
+        await ClientOf(session).GetStringAsync(url, Ct);
+        await ClientOf(direct).GetStringAsync(url, Ct);
+
+        // Assert
+        traffic.Bytes.Should().BeInRange(size + proxy.Wire.Length, size * 2);
+        direct.Traffic.Bytes.Should().Be(0);
+    }
+
     [Fact]
     public async Task Given_A_Socks_Proxy_That_Refuses_The_Password_The_Session_Knows()
     {

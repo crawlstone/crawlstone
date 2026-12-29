@@ -167,7 +167,7 @@ internal sealed partial class PageFetcher(
         await network.EnsureAllowedAsync(request.Url, egress, cancellationToken);
         if (request.Purpose is not FetchPurpose.Page) return;
 
-        var access = new RobotsAccess(egress, request.SkipTls);
+        var access = RobotsAccess.For(request, egress);
         var verdict = await robots.CheckAsync(request.Url, access, cancellationToken);
         verdict.ThrowIfDenied();
     }

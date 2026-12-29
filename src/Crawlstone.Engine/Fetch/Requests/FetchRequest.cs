@@ -30,4 +30,9 @@ public sealed record FetchRequest(
     /// How far the actions came; every copy of the request shares it.
     /// </summary>
     public ActionProgress Progress { get; init; } = new();
+
+    /// <summary>
+    /// Counts what the fetch moves through proxies; every copy of the request shares it.
+    /// </summary>
+    public ProxyTraffic Traffic { get; init; } = new();
 }

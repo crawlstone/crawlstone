@@ -164,7 +164,8 @@ internal sealed class RobotsPolicy(
         var visit = new HttpVisit(url, access.Egress, Limit)
         {
             SkipTls = access.SkipTls,
-            Purpose = FetchPurpose.Robots
+            Purpose = FetchPurpose.Robots,
+            Traffic = access.Traffic
         };
 
         var asked = url;
@@ -182,7 +183,7 @@ internal sealed class RobotsPolicy(
         }
         catch (OperationCanceledException)
         {
-            await EnsureReachableAsync(asked, access.Egress);
+            await EnsureReachableAsync(asked, access);
             return Failed(id, Unread($"did not answer within {FetchLimit.TotalSeconds:0} seconds"), access);
         }
 
@@ -206,12 +207,13 @@ internal sealed class RobotsPolicy(
         exception.Error.Code is ErrorCode.TlsFailed or ErrorCode.DnsFailed
         || NetworkFailures.StageOf(exception) is FailureStage.Unreachable;
 
-    private async Task EnsureReachableAsync(Uri url, Egress egress)
+    private async Task EnsureReachableAsync(Uri url, RobotsAccess access)
     {
         try
         {
             var site = new DnsEndPoint(url.IdnHost, url.Port);
-            await using var connection = await network.DialAsync(site, egress, CancellationToken.None, DialLimit);
+            await using var connection = await network.DialAsync(
+                site, access.Egress, CancellationToken.None, DialLimit, access.Traffic);
         }
         catch (Exception exception)
         {

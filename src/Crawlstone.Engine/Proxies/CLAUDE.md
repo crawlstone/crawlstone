@@ -22,6 +22,11 @@
 - A 407 is the site's only once a tunnel opened with the same login (`ProxyLogins`). A proxy that hangs or answers 429
   or 5xx said nothing.
 
+## Traffic
+
+- Whatever a request sends through a proxy needs its `ProxyTraffic`. Without one it compiles and counts for nobody.
+- Requests share connections, so `SiteTraffic` counts per site and the next to end takes it all.
+
 ## State
 
 - Lock a proxy's health (`ProxyHealthStorage`) after the lock of the proxies, never before. Don't cancel a write under

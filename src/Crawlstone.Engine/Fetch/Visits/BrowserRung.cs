@@ -40,7 +40,7 @@ internal sealed class BrowserRung(
     private async Task<HostSlot> EnterHostAsync(
         FetchRequest request, Egress egress, CancellationToken cancellationToken)
     {
-        var access = new RobotsAccess(egress, request.SkipTls);
+        var access = RobotsAccess.For(request, egress);
         var verdict = await robots.CheckAsync(request.Url, access, cancellationToken);
         var chosen = request.Needs.HostDelay ?? TimeSpan.Zero;
         var delay = verdict.CrawlDelay > chosen ? verdict.CrawlDelay : chosen;
@@ -85,7 +85,7 @@ internal sealed class BrowserRung(
     private async Task<FetchedPage> LoadOnceAsync(
         FetchRequest request, Egress egress, PagePatience patience, CancellationToken cancellationToken)
     {
-        using var lease = await pool.LeaseAsync(egress, profile.Create(request), cancellationToken);
+        using var lease = await pool.LeaseAsync(egress, profile.Create(request), cancellationToken, request.Traffic);
         var loading = VisitAsync(lease, request, egress, patience, cancellationToken);
 
         try
@@ -137,7 +137,7 @@ internal sealed class BrowserRung(
                 if (Origins.Of(url) == origin) return;
 
                 await network.EnsureAllowedAsync(url, egress, cancellationToken);
-                var access = new RobotsAccess(egress, request.SkipTls);
+                var access = RobotsAccess.For(request, egress);
                 var verdict = await robots.CheckAsync(url, access, cancellationToken);
                 verdict.ThrowIfDenied();
                 origin = Origins.Of(url);

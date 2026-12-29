@@ -75,14 +75,15 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
     // Throws BrowserLostException when Chrome ends meanwhile, CrawlstoneException when no context can be had
     public async Task<BrowserLease> LeaseAsync(
-        Egress egress, BrowserNewContextOptions options, CancellationToken cancellationToken)
+        Egress egress, BrowserNewContextOptions options, CancellationToken cancellationToken,
+        ProxyTraffic? traffic = null)
     {
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
 
         try
         {
             await _places.EnterAsync(either.Token);
-            return await OpenAsync(egress, options, either.Token);
+            return await OpenAsync(egress, options, traffic, either.Token);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -92,7 +93,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
     // Holds a place, which the lease takes over
     private async Task<BrowserLease> OpenAsync(
-        Egress egress, BrowserNewContextOptions options, CancellationToken cancellationToken)
+        Egress egress, BrowserNewContextOptions options, ProxyTraffic? traffic, CancellationToken cancellationToken)
     {
         ChromeProcess? chrome = null;
         GatewaySession? session = null;
@@ -100,7 +101,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         try
         {
             chrome = await EnterChromeAsync(cancellationToken);
-            session = _gateway.Open(egress);
+            session = _gateway.Open(egress, traffic);
             var context = await CreateContextAsync(chrome, session, options, cancellationToken);
             FetchTelemetry.CountPage(1);
 

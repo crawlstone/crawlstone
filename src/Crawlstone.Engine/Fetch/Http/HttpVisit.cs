@@ -15,6 +15,8 @@ internal sealed record HttpVisit(Uri Url, Egress Egress, BodyLimit Limit)
 
     public FetchPurpose Purpose { get; init; }
 
+    public ProxyTraffic Traffic { get; init; } = new();
+
     // The proxy that takes the request itself, whose answers look like those of the site
     public EgressProxy? Carrier =>
         Egress.Proxy is { } proxy && proxy.Carries(Url)

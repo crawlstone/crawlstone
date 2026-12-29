@@ -1,6 +1,7 @@
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Ladder;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Scrape.Requests;
@@ -24,30 +25,37 @@ internal sealed class PageSource(
 
     private static readonly TimeSpan ShortestTimeout = TimeSpan.FromMilliseconds(1);
 
+    // The traffic of a fetch that several requests wait for counts for the one that started it
     public async Task<ObtainedPage> GetAsync(
-        ScrapeRequest request, ActionProgress progress, Deadline deadline, CancellationToken cancellationToken)
+        ScrapeRequest request, ActionProgress progress, Deadline deadline, CancellationToken cancellationToken,
+        ProxyTraffic? traffic = null)
     {
+        traffic ??= new ProxyTraffic();
         var query = PageQuery.Of(request, options.CurrentValue);
 
         return query is null
-            ? await GetAloneAsync(request, progress, deadline, cancellationToken)
-            : await GetSharedAsync(request, query, deadline, cancellationToken);
+            ? await GetAloneAsync(request, progress, traffic, deadline, cancellationToken)
+            : await GetSharedAsync(request, query, traffic, deadline, cancellationToken);
     }
 
     // Whatever has actions comes this way, since its page is of nobody else
     private async Task<ObtainedPage> GetAloneAsync(
-        ScrapeRequest request, ActionProgress progress, Deadline deadline, CancellationToken cancellationToken)
+        ScrapeRequest request, ActionProgress progress, ProxyTraffic traffic, Deadline deadline,
+        CancellationToken cancellationToken)
     {
         if (request.Cache.MinAgeMs is not null) throw NotCached();
 
         // Awaited to its very end, so that no action begins once the request has its answer
         using var ending = new Deadline(deadline.Remaining + LongestLastWord, clock, cancellationToken);
 
-        return await FetchAsync(request, progress, CacheStatus.Bypass, deadline, ending.Token);
+        var counts = new FetchCounts(progress, traffic);
+
+        return await FetchAsync(request, counts, CacheStatus.Bypass, deadline, ending.Token);
     }
 
     private async Task<ObtainedPage> GetSharedAsync(
-        ScrapeRequest request, PageQuery query, Deadline deadline, CancellationToken cancellationToken)
+        ScrapeRequest request, PageQuery query, ProxyTraffic traffic, Deadline deadline,
+        CancellationToken cancellationToken)
     {
         var isStored = options.CurrentValue.Stores(request);
         var shared = request with
@@ -58,7 +66,7 @@ internal sealed class PageSource(
         while (true)
         {
             var flight = flights.Join(
-                query, isStored, token => ObtainAsync(shared, query, deadline, token), out var isOwn);
+                query, isStored, token => ObtainAsync(shared, query, traffic, deadline, token), out var isOwn);
 
             try
             {
@@ -138,7 +146,8 @@ internal sealed class PageSource(
     }
 
     private async Task<ObtainedPage> ObtainAsync(
-        ScrapeRequest request, PageQuery query, Deadline deadline, CancellationToken cancellationToken)
+        ScrapeRequest request, PageQuery query, ProxyTraffic traffic, Deadline deadline,
+        CancellationToken cancellationToken)
     {
         var cached = await cache.FindAsync(query, cancellationToken);
         if (cached is not null) return cached;
@@ -148,11 +157,13 @@ internal sealed class PageSource(
             ? CacheStatus.Miss
             : CacheStatus.Bypass;
 
-        return await FetchAsync(request, new ActionProgress(), status, deadline, cancellationToken);
+        var counts = new FetchCounts(new ActionProgress(), traffic);
+
+        return await FetchAsync(request, counts, status, deadline, cancellationToken);
     }
 
     private async Task<ObtainedPage> FetchAsync(
-        ScrapeRequest request, ActionProgress progress, CacheStatus status, Deadline deadline,
+        ScrapeRequest request, FetchCounts counts, CacheStatus status, Deadline deadline,
         CancellationToken cancellationToken)
     {
         var remaining = deadline.Remaining > ShortestTimeout
@@ -161,7 +172,8 @@ internal sealed class PageSource(
 
         var fetch = request.FetchWithin(remaining) with
         {
-            Progress = progress
+            Progress = counts.Progress,
+            Traffic = counts.Traffic
         };
 
         var outcome = await fetcher.FetchAsync(fetch, cancellationToken);
@@ -177,4 +189,7 @@ internal sealed class PageSource(
 
     private static CrawlstoneException NotCached() =>
         new(new CrawlstoneError(ErrorCode.NotCached, "No cached page has the age this request asks for."));
+
+    // What a fetch adds to while it runs
+    private sealed record FetchCounts(ActionProgress Progress, ProxyTraffic Traffic);
 }

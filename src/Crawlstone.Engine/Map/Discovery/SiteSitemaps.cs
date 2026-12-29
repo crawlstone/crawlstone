@@ -15,6 +15,7 @@ internal sealed class SiteSitemaps(SitemapReader sitemaps)
         {
             Limit = TimeSpan.FromMilliseconds(run.Request.TimeoutMs),
             Caching = run.Request.UseCache ? SitemapCaching.ReadAndWrite : SitemapCaching.Write,
+            Traffic = run.Traffic,
             Enter = (_, _) => Task.FromResult<IAsyncDisposable>(new FreeEntry())
         };
 

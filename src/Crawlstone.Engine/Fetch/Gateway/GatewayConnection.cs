@@ -83,7 +83,7 @@ internal sealed class GatewayConnection(EgressGateway gateway, Stream client)
     {
         try
         {
-            await using var site = await gateway.DialAsync(request.Target, session.Egress, watch.Token);
+            await using var site = await gateway.DialAsync(request.Target, session, watch.Token);
             session.Record(request.Target, null);
             watch.Touch();
 

@@ -42,6 +42,7 @@ public class RequestLogTests(ActivityFixture fixture) : ActivityTestBase(fixture
         record.CallerName.Should().Be(Requests.KeyName);
         record.KeyId.Should().Be(key.Id);
         record.ErrorCode.Should().BeNull();
+        record.ProxyBytes.Should().BeNull();
     }
 
     [Fact]
@@ -188,6 +189,7 @@ public class RequestLogTests(ActivityFixture fixture) : ActivityTestBase(fixture
         // Assert
         var inner = Guid.Parse((await result.ReadAsTextAsync()).Trim('"'));
         record.Kind.Should().Be(RequestKind.Search);
+        record.ProxyBytes.Should().Be(RecordedEndpoints.NestedBytes);
         inner.Should().NotBe(record.Id);
         (await Host.FindRecordAsync(inner, Ct)).Should().BeNull();
     }

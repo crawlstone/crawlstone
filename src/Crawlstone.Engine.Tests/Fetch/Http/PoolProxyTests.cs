@@ -11,6 +11,8 @@ namespace Crawlstone.Engine.Tests.Fetch.Http;
 
 public class PoolProxyTests : NetworkTestBase
 {
+    private const int LargePage = 100_000;
+
     public static TheoryData<string> Refused => RefusedHosts.All;
 
     [Theory]
@@ -33,6 +35,86 @@ public class PoolProxyTests : NetworkTestBase
         // Assert
         answer.StatusCode.Should().Be(200);
         proxy.Requests[^1].Should().StartWith(isSecure ? "CONNECT" : $"GET {host.Url("/")}");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_Requests_That_Share_A_Connection_Each_Counts_Its_Own_Traffic(bool isSecure)
+    {
+        // Arrange
+        await using var proxy = new TestProxy
+        {
+            KeepsConnections = true
+        };
+
+        var host = Site.NewHost()
+            .Answer("/large", SiteAnswers.Html(new string('x', LargePage)))
+            .Answer("/small", SiteAnswers.Html(Pages.Page));
+
+        var egress = Egress.Through(EgressProxies.At(proxy.Address));
+        var follower = FollowerBehind(systemProxy: null);
+        var large = VisitTo(UrlOf("/large"), egress) with { SkipTls = true };
+        var small = VisitTo(UrlOf("/small"), egress) with { SkipTls = true };
+
+        // Act
+        await follower.FollowAsync(large, EnterFreely, Ct);
+        await follower.FollowAsync(small, EnterFreely, Ct);
+
+        // Assert
+        large.Traffic.Bytes.Should().BeInRange(LargePage, LargePage * 2);
+        small.Traffic.Bytes.Should().BeInRange(Pages.Page.Length, LargePage / 2);
+
+        Uri UrlOf(string path) => isSecure ? host.SecureUrl(path) : host.Url(path);
+    }
+
+    // They share nothing, so none can get what another one moved
+    [Fact]
+    public async Task Given_A_Proxy_With_A_Password_Plain_Requests_At_Once_Count_Their_Own_Traffic()
+    {
+        // Arrange
+        await using var proxy = new TestProxy("crawlstone", Pages.Secret);
+        var asked = new TaskCompletionSource();
+        var gate = new TaskCompletionSource();
+        var unfinished = SiteAnswers.Unfinished(new string('x', LargePage), gate.Task);
+        var follower = FollowerBehind(systemProxy: null);
+        var egress = Egress.Through(EgressProxies.At(proxy.Address, "crawlstone", Pages.Secret));
+        var site = Site.NewHost().Answer("/", AnswerAsync);
+        var other = Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page));
+        var large = VisitTo(site.Url("/"), egress);
+        var small = VisitTo(other.Url("/"), egress);
+
+        // Act
+        var loading = follower.FollowAsync(large, EnterFreely, Ct);
+        await asked.Task.WaitAsync(Ct);
+        await follower.FollowAsync(small, EnterFreely, Ct);
+        gate.SetResult();
+        await loading;
+
+        // Assert
+        large.Traffic.Bytes.Should().BeInRange(LargePage, LargePage * 2);
+        small.Traffic.Bytes.Should().BeInRange(Pages.Page.Length, LargePage / 2);
+
+        Task AnswerAsync(HttpContext context)
+        {
+            asked.SetResult();
+            return unfinished(context);
+        }
+    }
+
+    [Fact]
+    public async Task Given_No_Proxy_Of_The_Pool_No_Traffic_Is_Counted()
+    {
+        // Arrange
+        await using var system = new TestProxy();
+        var visit = VisitTo(Site.NewHost().Answer("/", SiteAnswers.Html(Pages.Page)).Url("/"));
+
+        // Act
+        await FollowerBehind(system.Address).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        system.Requests.Should().ContainSingle();
+        visit.Traffic.Bytes.Should().Be(0);
     }
 
     [Fact]

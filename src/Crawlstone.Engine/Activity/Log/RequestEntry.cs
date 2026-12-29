@@ -1,4 +1,5 @@
 using Crawlstone.Engine.Extraction.Results;
+using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
@@ -32,6 +33,11 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
     private IReadOnlyList<string> _warnings = [];
 
     public Guid Id { get; } = id;
+
+    /// <summary>
+    /// Counts what the request moves through proxies.
+    /// </summary>
+    public ProxyTraffic Traffic { get; init; } = new();
 
     /// <summary>
     /// Notes the URL and the options asked for.
@@ -116,6 +122,7 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
             ErrorMessage = _error is null ? null : LoggedText.Of(MessageOf(_error)),
             Fetch = _fetch is null ? null : Cleaned(_fetch),
             Tokens = _tokens,
+            ProxyBytes = Traffic.Bytes is > 0 and var bytes ? bytes : null,
             Warnings = _warnings
         };
 

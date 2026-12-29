@@ -25,6 +25,8 @@ public static class RecordedEndpoints
 
     public const string Unrecorded = "/api/test/recorded/not";
 
+    public const long NestedBytes = 1_234;
+
     public const string Secret = "secret-of-an-exception";
 
     [RecordedRequest(RequestKind.Map)]
@@ -71,7 +73,11 @@ public static class RecordedEndpoints
     [WolverineGet(Nesting)]
     public static Task<string> Nest(ClaimsPrincipal user, RequestLog log) =>
         log.RecordAsync(RequestKind.Search, user.Caller, _ =>
-            log.RecordAsync(RequestKind.Scrape, user.Caller, inner => Task.FromResult(inner.Id.ToString())));
+            log.RecordAsync(RequestKind.Scrape, user.Caller, inner =>
+            {
+                inner.Traffic.Add(NestedBytes);
+                return Task.FromResult(inner.Id.ToString());
+            }));
 
     [Authorize(Policies.Api)]
     [WolverineGet(Unrecorded)]

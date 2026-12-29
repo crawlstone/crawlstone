@@ -1,15 +1,21 @@
 using System.Text;
+using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Fetch.Results;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Map;
+using Crawlstone.Engine.Map.Requests;
 using Crawlstone.Engine.Proxies.Checks;
 using Crawlstone.Engine.Proxies.Health;
 using Crawlstone.Engine.Proxies.Options;
 using Crawlstone.Engine.Proxies.Selection;
 using Crawlstone.Engine.Proxies.ValueObjects;
+using Crawlstone.Engine.Scrape;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Tests.Activity.Support;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Infrastructure.Security.Secrets.Support;
 using Crawlstone.Engine.Tests.Proxies.Support;
@@ -55,6 +61,59 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         log.Should().Contain($"{host.Name}:{Site.Port}");
         outcome.Rung.Should().Be(FetchRung.ProxyHttp);
         state.Health!.Successes.Should().BePositive();
+    }
+
+    [Theory]
+    [InlineData(BrowserMode.Never)]
+    [InlineData(BrowserMode.Always)]
+    public async Task Given_A_Scrape_Through_A_Proxy_Its_Record_Has_The_Traffic(BrowserMode mode)
+    {
+        // Arrange
+        await using var proxy = new TestProxy();
+        await AddAsync(DetailsOf(proxy.Address));
+        var host = Site.NewHost().Answer("/", SiteAnswers.Html(Page));
+
+        var request = new ScrapeRequest
+        {
+            Url = host.Url("/"),
+            Browser = new BrowserOptions { Mode = mode },
+            Request = new RequestOptions { Proxy = ProxyUse.Always }
+        };
+
+        // Act
+        var result = await Service<IScraper>().ScrapeAsync(request, Member, Ct);
+
+        // Assert
+        var record = await Host.WaitForRecordOfHostAsync(host.Name, Ct);
+        result.StatusCode.Should().Be(200);
+        record.ProxyBytes.Should().BeGreaterThan(proxy.Wire.Length + Page.Length);
+    }
+
+    [Fact]
+    public async Task Given_A_Map_Through_A_Proxy_Its_Record_Has_The_Traffic_Of_The_Sitemap()
+    {
+        // Arrange
+        const int size = 100_000;
+        await using var proxy = new TestProxy();
+        await AddAsync(DetailsOf(proxy.Address));
+        Settings.Use = ProxyPolicy.Always;
+        var host = Site.NewHost();
+        var sitemap = $"<urlset><url><loc>{host.Url("/a")}</loc></url></urlset><!--{new string('x', size)}-->";
+        host.Answer("/sitemap.xml", SiteAnswers.Text(sitemap, "application/xml"));
+
+        var request = new MapRequest
+        {
+            Url = host.Url("/"),
+            Sitemap = SitemapMode.Only
+        };
+
+        // Act
+        await Service<ISiteMapper>().MapAsync(request, Member, Ct);
+
+        // Assert
+        var record = await Host.WaitForRecordOfHostAsync(host.Name, Ct);
+        record.Kind.Should().Be(RequestKind.Map);
+        record.ProxyBytes.Should().BeGreaterThan(size);
     }
 
     [Theory]
@@ -171,6 +230,26 @@ public class PageThroughProxyTests(ProxiesFixture fixture, GostServer gost)
         // Assert
         var heard = scheme is "socks5" ? socks.Heard : web.Heard;
         heard.Should().ContainAll(SecretHeader, Proxy.Password, "robots.txt");
+    }
+
+    [Theory]
+    [InlineData("http")]
+    [InlineData("https")]
+    public async Task Given_A_Proxy_Over_Tls_The_Traffic_Has_The_Encryption_And_The_Robots_File(string scheme)
+    {
+        // Arrange
+        const int size = 50_000;
+        await using var proxy = SecureProxy(Proxy.Password);
+        var robots = SiteAnswers.Text($"# {new string('x', size)}");
+        var host = Site.NewHost().Answer("/robots.txt", robots).Answer("/", SiteAnswers.Html(Page));
+        await AddAsync(WithLogin(proxy));
+        var request = Through(UrlOf(host, scheme)) with { SkipTls = true };
+
+        // Act
+        await Fetcher.FetchAsync(request, Ct);
+
+        // Assert
+        request.Traffic.Bytes.Should().BeInRange(size + proxy.Wire.Length, size * 2);
     }
 
     [Theory]
