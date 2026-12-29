@@ -25,7 +25,8 @@ internal sealed class CompatActivityReader(IRequestLogReader log, JobReader jobs
         {
             ["scrape"] = RequestKind.Scrape,
             ["search"] = RequestKind.Search,
-            ["map"] = RequestKind.Map
+            ["map"] = RequestKind.Map,
+            ["parse"] = RequestKind.Parse
         };
 
     // An endpoint Crawlstone lacks has no requests, which is no mistake of the caller's
