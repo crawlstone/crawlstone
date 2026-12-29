@@ -12,8 +12,10 @@ public sealed partial class UnknownProxyHint(RequestDelegate next, ILogger<Unkno
 
     public Task InvokeAsync(HttpContext context)
     {
-        // The middleware before this one takes the header away from a proxy it believes
-        var isUnknown = context.Request.Headers.ContainsKey(ForwardedHeadersDefaults.XForwardedProtoHeaderName);
+        // The middleware before this one leaves the second header where it believed the first
+        var headers = context.Request.Headers;
+        var isUnknown = headers.ContainsKey(ForwardedHeadersDefaults.XForwardedProtoHeaderName)
+            && !headers.ContainsKey(ForwardedHeadersDefaults.XOriginalProtoHeaderName);
 
         if (isUnknown && Interlocked.Exchange(ref _isLogged, 1) == 0) LogUnknown();
 
