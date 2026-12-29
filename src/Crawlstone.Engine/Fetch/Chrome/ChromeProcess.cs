@@ -78,7 +78,7 @@ internal sealed class ChromeProcess
         }
         catch
         {
-            playwright.Dispose();
+            await DisposeAsync(playwright, clock);
             throw;
         }
     }
@@ -185,14 +185,15 @@ internal sealed class ChromeProcess
         }
 
         Identity.Kill();
-        await DisposeDriverAsync();
+        await DisposeAsync(_playwright, _clock);
     }
 
-    private async Task DisposeDriverAsync()
+    // The driver itself waits half a minute for a Chrome that hangs
+    private static async Task DisposeAsync(IPlaywright playwright, NetworkClock clock)
     {
         try
         {
-            await Task.Run(_playwright.Dispose).WaitAsync(CloseLimit, _clock.Provider);
+            await Task.Run(playwright.Dispose).WaitAsync(CloseLimit, clock.Provider);
         }
         catch (TimeoutException)
         {

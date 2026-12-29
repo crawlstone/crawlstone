@@ -4,7 +4,6 @@ using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Tests.Fetch.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;
-using Microsoft.Extensions.Time.Testing;
 using Microsoft.Playwright;
 
 namespace Crawlstone.Engine.Tests.Fetch.Chrome;
@@ -15,9 +14,7 @@ public class BrowserPoolTimeTests : BrowserPoolTestBase
     // What one request can ask for at most
     private static readonly TimeSpan LongestRequest = TimeSpan.FromMinutes(5);
 
-    private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(20);
-
-    private readonly FakeTimeProvider _time = new();
+    private readonly WatchedTime _time = new();
 
     internal override NetworkClock Clock => field ??= new NetworkClock(_time);
 
@@ -48,31 +45,22 @@ public class BrowserPoolTimeTests : BrowserPoolTestBase
         // Arrange
         using var chrome = ScriptedChrome.SilentOnce(TestChrome.Path);
         var pool = PoolWith(chrome.Path);
+        var isAsked = _time.WaitBeginsAsync();
         var first = pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
-        var lease = () => first;
+        var lease = () => first.WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
 
         // Act
-        await PassUntilAsync(first);
+        await isAsked.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
+        var isEnding = _time.WaitBeginsAsync();
+        _time.Advance(LongestRequest);
+        await isEnding.WaitAsync(Timeouts.Fetch, TimeProvider.System, Ct);
+        _time.Advance(LongestRequest);
+        await lease.Assert.FailsWithAsync(ErrorCode.Internal);
         using var second = await pool.LeaseAsync(Egress.Direct, new BrowserNewContextOptions(), Ct);
         var isLost = second.IsLost;
         await pool.StopAsync(Ct);
 
         // Assert
         isLost.Should().BeFalse();
-        await lease.Assert.FailsWithAsync(ErrorCode.Internal);
-    }
-
-    // The limit begins somewhere on the way, once Chrome runs
-    private async Task PassUntilAsync(Task end)
-    {
-        var start = TimeProvider.System.GetTimestamp();
-
-        while (!end.IsCompleted && TimeProvider.System.GetElapsedTime(start) < Timeouts.Fetch)
-        {
-            _time.Advance(TimeSpan.FromSeconds(1));
-            await Task.Delay(Moment, TimeProvider.System, Ct);
-        }
-
-        end.IsCompleted.Should().BeTrue();
     }
 }
