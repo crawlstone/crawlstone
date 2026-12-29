@@ -4,7 +4,7 @@ namespace Crawlstone.Engine.Proxies.Selection;
 
 // Among equal proxies: the one with the fewest running requests, then the one chosen longest ago
 /// <summary>
-/// Chooses the proxy of a page: the one its site had last, otherwise preferably one of the wished country.
+/// Chooses the proxy of a page: one of the wished country if there is one, and among those the one its site had last.
 /// </summary>
 public sealed class ProxySelector(ProxyActivity activity)
 {
@@ -24,13 +24,18 @@ public sealed class ProxySelector(ProxyActivity activity)
             .Where(state => !wish.Excluded.Contains(state.Proxy.Id))
             .ToList();
 
+        // A site's last proxy may stand elsewhere, and whoever names a country wants that more than the same address
+        var inCountry = available
+            .Where(state => IsIn(state.Proxy, wish.Country))
+            .ToList();
+        if (inCountry.Count > 0) available = inCountry;
+
         var last = activity.StickyOf(wish.Host, sticky);
         var stays = available.FirstOrDefault(state => state.Proxy.Id == last);
         if (stays is not null) return stays.Proxy;
 
         return available
-            .OrderByDescending(state => IsIn(state.Proxy, wish.Country))
-            .ThenBy(state => activity.RunningOf(state.Proxy.Id))
+            .OrderBy(state => activity.RunningOf(state.Proxy.Id))
             .ThenBy(state => activity.TurnOf(state.Proxy.Id))
             .ThenBy(state => state.Health?.LastUsedAt ?? DateTimeOffset.MinValue)
             .FirstOrDefault()

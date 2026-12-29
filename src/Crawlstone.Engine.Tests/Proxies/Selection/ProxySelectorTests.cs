@@ -95,10 +95,26 @@ public class ProxySelectorTests : UnitTestBase
         _time.Advance(TimeSpan.FromMinutes(minutes));
 
         // Act
-        var chosen = Choose(country: "AT");
+        var chosen = Choose();
 
         // Assert
         (chosen == _german.Proxy).Should().Be(isSame);
+    }
+
+    [Theory]
+    [InlineData("at", "at.test")]
+    [InlineData("fr", "de.test")]
+    public void Given_A_Country_The_Site_S_Last_Proxy_Serves_Only_Without_One_There(string country, string expected)
+    {
+        // Arrange
+        _activity.Stay(Site, _german.Proxy.Id);
+        _activity.Choose(_german.Proxy.Id);
+
+        // Act
+        var chosen = Choose(country);
+
+        // Assert
+        chosen!.Host.Should().Be(expected);
     }
 
     [Fact]
