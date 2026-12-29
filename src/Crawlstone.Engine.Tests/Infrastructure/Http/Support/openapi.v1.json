@@ -772,9 +772,35 @@
               "string"
             ],
             "format": "int32"
+          },
+          "pages": {
+            "type": "boolean"
+          },
+          "pageMarkers": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
+      },
+      "DocumentPage": {
+        "required": [
+          "pageNumber",
+          "markdown"
+        ],
+        "type": "object",
+        "properties": {
+          "pageNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "markdown": {
+            "type": "string"
+          }
+        }
       },
       "FetchAttempt": {
         "required": [
@@ -1857,6 +1883,15 @@
               "null",
               "string"
             ]
+          },
+          "pages": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DocumentPage"
+            }
           },
           "actions": {
             "oneOf": [

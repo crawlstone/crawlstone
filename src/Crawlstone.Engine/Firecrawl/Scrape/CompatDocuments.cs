@@ -25,6 +25,7 @@ internal sealed class CompatDocuments(string origin)
             Emails = result.Emails,
             PhoneNumbers = result.PhoneNumbers,
             Attributes = result.Attributes,
+            Pages = result.Pages,
             Screenshot = LinkTo(result.Screenshot),
             Json = result.Json,
             Actions = OutputsOf(result.Actions),

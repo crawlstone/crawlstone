@@ -24,7 +24,7 @@ public class ScrapeRequestJsonTests : UnitTestBase
           "request": { "headers": { "X-Custom": "1" }, "timeoutMs": 60000, "skipTlsVerification": false,
                        "proxy": "auto", "country": null, "languages": [] },
           "cache": { "maxAgeMs": 172800000, "minAgeMs": null, "store": true },
-          "documents": { "parse": true, "returnUnread": false, "maxPages": null }
+          "documents": { "parse": true, "returnUnread": false, "maxPages": null, "pages": false, "pageMarkers": false }
         }
         """;
 

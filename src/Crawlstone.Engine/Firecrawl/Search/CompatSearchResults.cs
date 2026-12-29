@@ -102,6 +102,7 @@ internal sealed class CompatSearchResults(CompatDocuments documents)
             Emails = document.Emails,
             PhoneNumbers = document.PhoneNumbers,
             Attributes = document.Attributes,
+            Pages = document.Pages,
             Screenshot = document.Screenshot,
             Json = document.Json,
             Metadata = document.Metadata,

@@ -31,9 +31,10 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
     ];
 
     public async Task<ParsedDocument> ReadAsync(
-        byte[] body, DocumentKind kind, int maxPages, CancellationToken cancellationToken)
+        byte[] body, DocumentKind kind, int maxPages, CancellationToken cancellationToken,
+        DocumentParts parts = DocumentParts.None)
     {
-        using var process = Start(kind, maxPages);
+        using var process = Start(kind, maxPages, parts);
         LogStarted(process.Id, kind);
 
         // A process leaves the streams open that somebody read or wrote
@@ -65,11 +66,11 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
         }
     }
 
-    private Process Start(DocumentKind kind, int maxPages)
+    private Process Start(DocumentKind kind, int maxPages, DocumentParts parts)
     {
         try
         {
-            return Process.Start(StartOf(kind, maxPages))!;
+            return Process.Start(StartOf(kind, maxPages, parts))!;
         }
         catch (Win32Exception exception)
         {
@@ -78,10 +79,11 @@ public sealed partial class DocumentProcess(DocumentRuntime runtime, ILogger log
         }
     }
 
-    private ProcessStartInfo StartOf(DocumentKind kind, int maxPages)
+    private ProcessStartInfo StartOf(DocumentKind kind, int maxPages, DocumentParts parts)
     {
         var pages = maxPages.ToString(CultureInfo.InvariantCulture);
-        var start = new ProcessStartInfo(runtime.Host, [runtime.App, DocumentWorker.Command, kind.ToString(), pages])
+        var start = new ProcessStartInfo(
+            runtime.Host, [runtime.App, DocumentWorker.Command, kind.ToString(), pages, parts.ToString()])
         {
             RedirectStandardInput = true,
             RedirectStandardOutput = true,

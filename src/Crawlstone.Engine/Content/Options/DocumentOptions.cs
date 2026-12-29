@@ -22,4 +22,14 @@ public sealed record DocumentOptions
     /// The most pages to read, up to <see cref="ContentLimitsOptions.MaxDocumentPages"/>, which <c>null</c> takes.
     /// </summary>
     public int? MaxPages { get; init; }
+
+    /// <summary>
+    /// Whether the pages of a PDF come back one by one too.
+    /// </summary>
+    public bool Pages { get; init; }
+
+    /// <summary>
+    /// Whether the markdown of a PDF says where a page begins, by a rule and the comment <c>page 2</c>.
+    /// </summary>
+    public bool PageMarkers { get; init; }
 }

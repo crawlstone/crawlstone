@@ -34,6 +34,7 @@ public class CompatSearchResultsTests : UnitTestBase
         PhoneNumbers = ["+43512123456"],
         Attributes = [new PageAttribute("li", "data-id", ["1"])],
         Json = JsonSerializer.SerializeToElement(1),
+        Pages = [new DocumentPage(1, "# Zirbe")],
         Summary = "Holz",
         Answer = "Zehn Euro",
         Highlights = "Ein Brett kostet zehn Euro.",

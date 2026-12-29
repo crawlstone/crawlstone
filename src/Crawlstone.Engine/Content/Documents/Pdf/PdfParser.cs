@@ -13,7 +13,7 @@ namespace Crawlstone.Engine.Content.Documents.Pdf;
 /// </summary>
 public static class PdfParser
 {
-    public static ParsedDocument Parse(byte[] body, int maxPages)
+    public static ParsedDocument Parse(byte[] body, int maxPages, DocumentParts parts = DocumentParts.None)
     {
         using var document = Open(body);
         var warnings = new List<string>();
@@ -21,10 +21,15 @@ public static class PdfParser
         if (count < document.NumberOfPages)
             warnings.Add($"Only the first {count} of {document.NumberOfPages} pages were read.");
 
-        var html = HtmlOf(PagesOf(document, count, warnings));
+        var pages = PdfFurniture.Without(PagesOf(document, count, warnings));
+        var style = new PdfStyle(pages);
+        var html = HtmlOf(pages, style, parts.HasFlag(DocumentParts.Marks));
         if (html.Length == 0) warnings.Add("The PDF holds no text.");
 
-        return new ParsedDocument(html, MetadataOf(document), warnings);
+        return new ParsedDocument(html, MetadataOf(document), warnings)
+        {
+            Pages = parts.HasFlag(DocumentParts.Pages) ? EachOf(pages, style, count) : null
+        };
     }
 
     private static PdfDocument Open(byte[] body)
@@ -75,13 +80,30 @@ public static class PdfParser
         return pages;
     }
 
-    private static string HtmlOf(IReadOnlyList<PdfPage> pages)
+    // Also those that are damaged or scanned, so that each has its place
+    private static List<string> EachOf(IReadOnlyList<PdfPage> pages, PdfStyle style, int count)
+    {
+        var read = pages.ToDictionary(page => page.Number);
+
+        return
+        [
+            .. Enumerable
+                .Range(1, count)
+                .Select(number => read.TryGetValue(number, out var page)
+                    ? HtmlOf([page], style, hasMarks: false)
+                    : "")
+        ];
+    }
+
+    private static string HtmlOf(IReadOnlyList<PdfPage> pages, PdfStyle style, bool hasMarks)
     {
         var html = new DocumentHtml();
-        var text = PdfFurniture.Without(pages);
-        var writer = new PdfWriter(new PdfStyle(text), html);
+        var writer = new PdfWriter(style, html)
+        {
+            HasMarks = hasMarks
+        };
 
-        foreach (var page in text)
+        foreach (var page in pages)
         {
             writer.Write(page);
         }

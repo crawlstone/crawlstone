@@ -1,3 +1,4 @@
+using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
@@ -351,6 +352,22 @@ public class CompatOptionsMapperTests : UnitTestBase
         options.Documents.Parse.Should().Be(parses);
         options.Documents.ReturnUnread.Should().Be(!parses);
         options.Documents.MaxPages.Should().Be(pages);
+    }
+
+    [Theory]
+    [InlineData("""{ "type": "pdf", "pages": true }""", true, false)]
+    [InlineData("""{ "type": "pdf", "pageMarkdown": true }""", true, false)]
+    [InlineData("""{ "type": "pdf", "pageMarkers": true, "pages": false }""", false, true)]
+    public async Task Given_Options_For_Pages_The_Pdf_Has_Them_Without_A_Warning(
+        string parser, bool hasPages, bool hasMarkers)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "parsers": [{{parser}}] }""", Ct);
+        var warnings = await _mapping.WarningsOfAsync($$"""{ "parsers": [{{parser}}] }""", Ct);
+
+        // Assert
+        options.Documents.Should().Be(new DocumentOptions { Pages = hasPages, PageMarkers = hasMarkers });
+        warnings.Should().BeEmpty();
     }
 
     [Theory]

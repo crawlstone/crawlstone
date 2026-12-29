@@ -42,6 +42,7 @@ internal static class ScrapeResults
             Emails = formats.OfType<EmailsFormat>().Any() ? content.Emails : null,
             PhoneNumbers = formats.OfType<PhoneNumbersFormat>().Any() ? content.PhoneNumbers : null,
             Attributes = formats.OfType<AttributesFormat>().Any() ? content.Attributes : null,
+            Pages = content.Pages,
             Metadata = content.Metadata,
             DiscoveredLinks = content.DiscoveredLinks,
             Fetch = fetch,

@@ -37,6 +37,11 @@ public sealed record PageContent(
     public IReadOnlyList<PageAttribute> Attributes { get; init; } = [];
 
     /// <summary>
+    /// The pages of a PDF, each by itself, <c>null</c> when nobody asked.
+    /// </summary>
+    public IReadOnlyList<DocumentPage>? Pages { get; init; }
+
+    /// <summary>
     /// Whether nothing was read, so that the bytes of the page are all there is.
     /// </summary>
     public bool IsUnread { get; init; }

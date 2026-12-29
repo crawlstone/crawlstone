@@ -81,6 +81,11 @@ public sealed record CompatDocument
     public IReadOnlyList<PageAttribute>? Attributes { get; init; }
 
     /// <summary>
+    /// The pages of a PDF, each by itself, when the parser was asked for them.
+    /// </summary>
+    public IReadOnlyList<DocumentPage>? Pages { get; init; }
+
+    /// <summary>
     /// The address of the picture of the page.
     /// </summary>
     public string? Screenshot { get; init; }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 using Crawlstone.Engine.Content.Documents;
 using Crawlstone.Engine.Content.Encodings;
 using Crawlstone.Engine.Content.Markdown;
@@ -77,7 +78,9 @@ public sealed class ContentReader(
         if (!options.Parse) throw Failed(ErrorCode.Unprocessable, NotToBeRead(kind));
 
         var maxPages = Math.Clamp(options.MaxPages ?? int.MaxValue, 1, limits.CurrentValue.MaxDocumentPages);
-        var document = await _documents.ReadAsync(page.Body, kind, maxPages, budget.Token);
+        var parts = (options.Pages ? DocumentParts.Pages : DocumentParts.None)
+            | (options.PageMarkers ? DocumentParts.Marks : DocumentParts.None);
+        var document = await _documents.ReadAsync(page.Body, kind, maxPages, budget.Token, parts);
 
         return Limited(DocumentContent.Read(page, document, request, budget), budget);
     }
@@ -120,12 +123,22 @@ public sealed class ContentReader(
         var markdown = content.Markdown is { } written ? MarkdownText.Cut(written, megabytes * Megabyte) : null;
         if (markdown?.Length != content.Markdown?.Length) budget.Warn($"The Markdown was cut at {megabytes} MB.");
 
+        var pages = content.Pages is { } read ? Limited(read, megabytes * Megabyte) : null;
+        if (pages?.Count != content.Pages?.Count) budget.Warn($"The pages end at {megabytes} MB of Markdown.");
+
         return content with
         {
             Markdown = markdown,
+            Pages = pages,
             Warnings = budget.Warnings
         };
     }
+
+    // As many of the first ones as fit together
+    private static List<DocumentPage> Limited(IReadOnlyList<DocumentPage> pages, long maxBytes) =>
+    [
+        .. pages.TakeWhile(page => (maxBytes -= Encoding.UTF8.GetByteCount(page.Markdown)) >= 0)
+    ];
 
     // Whoever wants the bytes alone misses nothing
     private static PageContent Unread(ContentNeeds needs, string reason) =>

@@ -36,8 +36,6 @@ internal static class UnsupportedOptions
 
             ["pdf.blocks"] = Off,
             ["pdf.mode"] = ["auto", "fast"],
-            ["pdf.pageMarkers"] = Off,
-            ["pdf.pages"] = Off,
 
             ["scroll.maxScrolls"] = ["1"]
         };

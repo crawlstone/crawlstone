@@ -88,6 +88,8 @@ ones under `scrape`.
 | `documents.parse` | `true` | Reads PDFs and Word files |
 | `documents.returnUnread` | `false` | Without `parse`, gives a file back in `rawBase64` instead of failing with 422 |
 | `documents.maxPages` | `500` | Reads only so many of their pages |
+| `documents.pages` | `false` | Gives each page of a PDF by itself too, as `pages` with `pageNumber` and `markdown` |
+| `documents.pageMarkers` | `false` | Writes a rule and `<!-- page 2 -->` where the next page of a PDF begins |
 
 ## Actions
 

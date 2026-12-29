@@ -112,6 +112,11 @@ public sealed record ScrapeResult
     public string? Highlights { get; init; }
 
     /// <summary>
+    /// The pages of a PDF, each by itself, <c>null</c> when the request didn't ask or the page is none.
+    /// </summary>
+    public IReadOnlyList<DocumentPage>? Pages { get; init; }
+
+    /// <summary>
     /// What the actions produced, <c>null</c> when the request had none.
     /// </summary>
     public ActionOutputs? Actions { get; init; }
