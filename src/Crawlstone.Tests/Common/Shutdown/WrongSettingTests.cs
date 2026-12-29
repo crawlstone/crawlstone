@@ -35,8 +35,6 @@ public class WrongSettingTests : UnitTestBase
     [InlineData("Encryption:Key", "too-short", "at least 32")]
     [InlineData("Encryption:PreviousKeys:0", "too-short", "at least 32")]
     [InlineData("Encryption:LostKeys:0", "the old one", "16")]
-    [InlineData("Encryption:Certificate", "no-certificate", "PKCS#12")]
-    [InlineData("Encryption:LostCertificates:0", "the old one", "40")]
     [InlineData("Admin:Password", "too-short", "12")]
     [InlineData("Admin:Username", " ", "1 to 100")]
     [InlineData("Server:TrustedProxies:0", "traefik", "TrustedProxies")]

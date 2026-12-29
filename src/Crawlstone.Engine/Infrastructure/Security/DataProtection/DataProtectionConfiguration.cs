@@ -1,4 +1,3 @@
-using System.Security.Cryptography.X509Certificates;
 using Crawlstone.Engine.Infrastructure.Options;
 using Marten;
 using Microsoft.AspNetCore.DataProtection;
@@ -26,11 +25,9 @@ public static class DataProtectionConfiguration
         // Ahead of the features, whose settings are the first to use the ring
         services.AddHostedService<KeyRingRotation>();
 
-        var dataProtection = services
+        services
             .AddDataProtection()
             .SetApplicationName(ApplicationName);
-
-        ProtectKeys(dataProtection, settings);
 
         services
             .AddOptions<KeyManagementOptions>()
@@ -46,35 +43,4 @@ public static class DataProtectionConfiguration
 
         return services;
     }
-
-    // Data Protection takes its certificates as it is set up; the startup validation names one that does not open
-    private static void ProtectKeys(IDataProtectionBuilder dataProtection, KeyProtectionOptions settings)
-    {
-        // A key takes the place of the certificate, which then only decrypts what it encrypted
-        var current = settings.FindCurrentKey() is null
-            ? CurrentOf(settings)
-            : null;
-
-        if (current is not null) dataProtection.ProtectKeysWithCertificate(current);
-
-        dataProtection.UnprotectKeysWithAnyCertificate([.. AllOf(settings)]);
-    }
-
-    // It encrypts each new key and decrypts the keys it encrypted
-    private static X509Certificate2? CurrentOf(KeyProtectionOptions settings) =>
-        settings.FindCurrent() is { } certificate
-            ? OpenedOrNull(certificate)
-            : null;
-
-    // They decrypt the keys they encrypted before a rotation; Linux has no certificate store to find them in
-    private static IEnumerable<X509Certificate2> AllOf(KeyProtectionOptions settings) =>
-        settings
-            .Certificates()
-            .Select(entry => OpenedOrNull(entry.Certificate))
-            .OfType<X509Certificate2>();
-
-    private static X509Certificate2? OpenedOrNull(KeyCertificate keyCertificate) =>
-        keyCertificate.TryOpen(out var certificate, out _)
-            ? certificate
-            : null;
 }

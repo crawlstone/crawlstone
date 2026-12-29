@@ -53,11 +53,8 @@ These are read by the compose file, not by Crawlstone.
 | Variable | Default | What it does |
 |---|---|---|
 | `ENCRYPTION_KEY` | required | A random text of at least 32 characters, such as one from `openssl rand -hex 32`. It protects sessions and stored secrets. Keep a copy apart from your database backups. |
-| `ENCRYPTION_PREVIOUS_KEYS_0` | | The key you are replacing, for one start. See [New encryption key](operations.md#new-encryption-key). |
+| `ENCRYPTION_PREVIOUS_KEYS_0` | | The key you are replacing, for one start. See [Replace the encryption key](operations.md#replace-the-encryption-key). |
 | `ENCRYPTION_LOST_KEYS_0` | | The id of a key that is gone for good, as the failed start names it. |
-| `ENCRYPTION_CERTIFICATE`, `ENCRYPTION_CERTIFICATE_PASSWORD` | | What older versions used instead of a key. Back up the database, start once with both set, then remove these two. An older version can't read the secrets after that. |
-| `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12`, `ENCRYPTION_PREVIOUS_CERTIFICATES_0_PASSWORD` | | An older certificate that encrypted some secrets, for one start. |
-| `ENCRYPTION_LOST_CERTIFICATES_0` | | The SHA-1 number of a certificate that is gone for good. |
 
 ## Sign-in
 

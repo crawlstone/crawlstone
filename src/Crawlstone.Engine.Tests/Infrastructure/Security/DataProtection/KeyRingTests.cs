@@ -10,7 +10,7 @@ namespace Crawlstone.Engine.Tests.Infrastructure.Security.DataProtection;
 public class KeyRingTests(ProductionFixture fixture) : TestBase(fixture)
 {
     [Fact]
-    public async Task Given_A_Certificate_The_Keys_In_Postgres_Are_Encrypted()
+    public async Task Given_A_Key_The_Keys_In_Postgres_Are_Encrypted()
     {
         // Arrange
         var protector = Host.Services
@@ -24,6 +24,6 @@ public class KeyRingTests(ProductionFixture fixture) : TestBase(fixture)
         await using var session = NewSession();
         var keys = await session.Query<DataProtectionKey>().ToListAsync(Ct);
         keys.Should().NotBeEmpty();
-        keys.Should().OnlyContain(key => key.Xml.Contains("X509Certificate"));
+        keys.Should().OnlyContain(key => key.Xml.Contains("encryptedKey"));
     }
 }

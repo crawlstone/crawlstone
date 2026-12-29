@@ -149,9 +149,9 @@ one. For sites on the same server that you want to fetch, set `FETCH_ALLOWED_PRI
 
 The other settings for the way out are under [Fetching pages](configuration.md#fetching-pages).
 
-## New encryption key
+## Replace the encryption key
 
-You only need one if somebody else got hold of the old.
+Only needed when somebody else got hold of it.
 
 1. Back up the database.
 2. Move the old value to `ENCRYPTION_PREVIOUS_KEYS_0`, and put a new one from `openssl rand -hex 32` into
@@ -161,11 +161,6 @@ You only need one if somebody else got hold of the old.
    If your tool starts the new container before it stops the old one, restart once more before this step.
 
 If you skip step 2, Crawlstone doesn't start, and the log names the key it misses by its id, which has 16 characters.
-
-**If you installed with a certificate,** add `ENCRYPTION_KEY` beside `ENCRYPTION_CERTIFICATE` and
-`ENCRYPTION_CERTIFICATE_PASSWORD`, and start once with all three. Then remove the two lines of the certificate, as in step 3. Versions before 1.0.0-beta.4
-can't read the secrets afterwards, so back up the database first. Remove `SERVER_TRUSTED_NETWORKS_0` and
-`_1` too, unless your proxy has a public address.
 
 **If the old key is gone for good,** set `ENCRYPTION_LOST_KEYS_0` to the id from the log, and leave it set. Everybody
 signs in again, the local admin with a recovery code if two-factor sign-in is on. Lost are the

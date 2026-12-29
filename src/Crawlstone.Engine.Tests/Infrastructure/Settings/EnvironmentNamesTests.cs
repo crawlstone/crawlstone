@@ -13,7 +13,7 @@ public class EnvironmentNamesTests : UnitTestBase
     [InlineData("SEARCH_ORDER_0", "Search:Order:0")]
     [InlineData("WEBHOOKS_SECRET_PER_KEY", "Webhooks:SecretPerKey")]
     [InlineData("SERVER_TRUSTED_NETWORKS_12", "Server:TrustedNetworks:12")]
-    [InlineData("ENCRYPTION_PREVIOUS_CERTIFICATES_0_PKCS12", "Encryption:PreviousCertificates:0:Pkcs12")]
+    [InlineData("EXAMPLE_KNOWN_ACCOUNTS_0_PASSWORD", "Example:KnownAccounts:0:Password")]
     [InlineData("Browser__MaxPages", "Browser:MaxPages")]
     [InlineData("Logging__LogLevel__Default", "Logging:LogLevel:Default")]
     [InlineData("PATH", "Path")]

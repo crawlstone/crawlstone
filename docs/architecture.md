@@ -79,7 +79,7 @@ a key from the environment protects. Stored values load as the host starts, sinc
 | One local admin, everybody else through OpenID Connect | Crawlstone runs without a provider, and needs no user management. |
 | No plain OAuth2 | It has no standard for who signed in or their groups. |
 | The first visitor creates the admin, but never once an account or a provider exists | A deployment that lost its settings must not be up for grabs. |
-| The key ring is encrypted with a random text, not a certificate | It protects as well, and one command makes it. |
+| The key ring is encrypted with one random text | One command makes it, and it never expires. |
 | Proxies with a private address are believed unless one is named | A proxy in Docker or on the same server just works. A container beside Crawlstone could fake a visitor's address, which only gets it around the limit on sign-in tries. |
 | Two-factor sign-in is for the local admin alone | A provider asks for its own. |
 | Accounts are plain documents in the dashboard, not ASP.NET Identity | One admin and one code need no user store. The Engine knows no users. |
