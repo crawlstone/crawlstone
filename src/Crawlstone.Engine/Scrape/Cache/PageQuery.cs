@@ -121,15 +121,17 @@ internal sealed record PageQuery
         var country = request.Request.Country?.ToLowerInvariant();
         var languages = request.Request.Languages.Select(language => language.ToLowerInvariant());
         var parts = JsonSerializer.SerializeToUtf8Bytes(new { url, request.Browser.Mobile, country, languages });
-        var window = WindowOf(request.Browser);
+        var window = WindowOf(request);
 
         return Convert.ToHexStringLower(SHA256.HashData([.. parts, .. window]));
     }
 
     // Nothing for the usual one, so pages from before these options are still found
-    private static byte[] WindowOf(BrowserOptions browser)
+    private static byte[] WindowOf(ScrapeRequest request)
     {
-        var (viewport, colors, frames) = (browser.Viewport, browser.ColorScheme, browser.IncludeFrames);
+        // A screenshot's own goes before, as in `ContextProfile`
+        var viewport = request.ScreenshotSpec?.Viewport ?? request.Browser.Viewport;
+        var (colors, frames) = (request.Browser.ColorScheme, request.Browser.IncludeFrames);
         var isUsual = viewport is null && colors is PageColors.Light && frames;
 
         return isUsual ? [] : JsonSerializer.SerializeToUtf8Bytes(new { viewport, colors, frames });

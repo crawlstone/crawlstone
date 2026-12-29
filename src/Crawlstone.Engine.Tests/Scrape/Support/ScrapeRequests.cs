@@ -24,6 +24,7 @@ public static class ScrapeRequests
         Plain with { Browser = new BrowserOptions { Viewport = new Viewport(800, 600) } },
         Plain with { Browser = new BrowserOptions { ColorScheme = PageColors.Dark } },
         Plain with { Browser = new BrowserOptions { IncludeFrames = false } },
+        Plain with { Formats = [new ScreenshotFormat { Viewport = new Viewport(800, 600) }] },
         Plain with { Request = new RequestOptions { Country = "at" } },
         Plain with { Request = new RequestOptions { Languages = ["de"] } }
     ];
