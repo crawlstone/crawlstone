@@ -146,6 +146,10 @@ internal sealed partial class Scraper(
         var needs = ScrapeResults.NeedsOf(run.Request.Formats);
         var page = obtained.Outcome.Page;
 
+        // A crawl needs the links of the page all the same, and finds the reason among its warnings
+        if (page.ScreenshotProblem is { } problem && !run.IsOfJob)
+            throw new CrawlstoneException(new CrawlstoneError(ErrorCode.Unprocessable, problem));
+
         var options = run.Request.Content with
         {
             Documents = run.Request.Documents,

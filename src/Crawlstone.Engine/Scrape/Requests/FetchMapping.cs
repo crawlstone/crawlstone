@@ -11,7 +11,11 @@ internal static class FetchMapping
         public ScreenshotSpec? ScreenshotSpec =>
             request.Formats
                 .OfType<ScreenshotFormat>()
-                .Select(format => new ScreenshotSpec(format.FullPage, format.Quality, format.Format, format.Viewport))
+                .Select(format => new ScreenshotSpec(format.FullPage, format.Quality, format.Format, format.Viewport)
+                {
+                    Selector = format.Selector,
+                    Clip = format.Clip
+                })
                 .FirstOrDefault();
 
         public FetchRequest FetchWithin(TimeSpan timeout) =>

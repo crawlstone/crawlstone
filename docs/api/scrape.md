@@ -31,7 +31,7 @@ back under its own name.
 | `emails` | the email addresses in the main content | |
 | `phoneNumbers` | its phone numbers that start with a country code, as `+43512123456` | |
 | `attributes` | attributes of any element of the page | `selectors`, a list of `{"selector": "li", "attribute": "data-id"}` |
-| `screenshot` | a link to a picture, which works for 24 hours without a key | `fullPage`, `format` (`png` or `jpeg`), `quality`, `viewport` |
+| `screenshot` | a link to a picture, which works for 24 hours without a key | `fullPage`, or `selector` for one element, or `clip` with `x`, `y`, `width`, `height`; `format` (`png`, `jpeg` or `webp`), `quality`, `viewport` up to 7680 x 4320 |
 | `summary` | a short summary | needs a [language model](../dashboard/settings.md#language-model) |
 | `json` | data in the shape you ask for | `schema`, `prompt` or both; needs a language model |
 | `question` | in `answer`, the answer to a question about the page | `question`; needs a language model |
@@ -115,7 +115,7 @@ Actions click, type, scroll or wait before the page is read, in Chrome and in yo
 | `scroll` | `direction` (`up`, `down`, `left`, `right`), `amount` (pixels, `viewport` or `max`), `selector` |
 | `wait` | either `milliseconds` or `selector` |
 | `script` | `source`, JavaScript whose value comes back under `actions.scripts` |
-| `screenshot` | `fullPage`, `quality`, `viewport`. Under `actions.screenshots` |
+| `screenshot` | `fullPage`, `selector` or `clip`, `quality`, `viewport`. Under `actions.screenshots` |
 | `scrape` | keeps the HTML as it is at this step, under `actions.scrapes` |
 | `pdf` | `format` such as `A4`, `landscape`, `scale`. Under `actions.pdfs` |
 

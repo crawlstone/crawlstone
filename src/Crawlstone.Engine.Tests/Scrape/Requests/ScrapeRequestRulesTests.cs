@@ -14,6 +14,9 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{}")]
     [InlineData("{ \"formats\": [\"markdown\", { \"type\": \"screenshot\", \"format\": \"jpeg\", \"quality\": 80 }] }")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\", \"schema\": {} }] }")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"format\": \"webp\", \"quality\": 80, "
+        + "\"viewport\": { \"width\": 7680, \"height\": 4320 } }] }")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\", \"prompt\": \"The price\" }] }")]
     [InlineData("{ \"content\": { \"include\": [\"main > p\", \".price\"], \"exclude\": [\"nav\"] } }")]
     [InlineData("{ \"browser\": { \"mode\": \"never\" } }")]
@@ -44,6 +47,25 @@ public class ScrapeRequestRulesTests : UnitTestBase
     [InlineData("{ \"formats\": [\"html\", { \"type\": \"html\" }] }", "formats")]
     [InlineData("{ \"formats\": [{ \"type\": \"json\" }] }", "formats")]
     [InlineData("{ \"formats\": [\"question\"] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"fullPage\": true, \"selector\": \"h1\" }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"selector\": \"h1\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 9, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"selector\": \" \" }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"clip\": { \"x\": -1, \"y\": 0, \"width\": 9, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 0, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 9000, \"height\": 9000 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"format\": \"webp\", \"clip\": { \"x\": 0, \"y\": 0, \"width\": 16384, \"height\": 9 } }] }", "formats")]
+    [InlineData(
+        "{ \"formats\": [{ \"type\": \"screenshot\", \"viewport\": { \"width\": 7681, \"height\": 800 } }] }", "formats")]
+    [InlineData(
+        "{ \"browser\": { \"actions\": [{ \"type\": \"screenshot\", \"fullPage\": true, \"selector\": \"h1\" }] } }",
+        "browser.actions")]
     [InlineData("{ \"formats\": [{ \"type\": \"highlights\", \"query\": \" \" }] }", "formats")]
     [InlineData(
         "{ \"formats\": [{ \"type\": \"highlights\", \"query\": \"a\", \"maxCharacters\": 99 }] }", "formats")]

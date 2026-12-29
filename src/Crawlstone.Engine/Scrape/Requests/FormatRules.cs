@@ -9,6 +9,14 @@ internal static class FormatRules
 {
     private const int MaxFormats = 20;
 
+    private const int WidestWindow = 7_680;
+
+    private const int FarthestPixel = 65_000;
+
+    private const int MostPixels = 40_000_000;
+
+    private const int LongestSideOfWebp = 16_383;
+
     public static IRuleBuilderOptionsConditions<T, IReadOnlyList<FormatRequest>> Formats<T>(
         this IRuleBuilder<T, IReadOnlyList<FormatRequest>> rule) =>
         rule
@@ -44,16 +52,43 @@ internal static class FormatRules
     private static string? ProblemOf(ScreenshotFormat screenshot) =>
         screenshot switch
         {
-            { Quality: not null, Format: not ImageFormat.Jpeg } => "Only a jpeg screenshot has a quality.",
-            _ => ProblemOf(screenshot.Quality, screenshot.Viewport)
+            { Quality: not null, Format: ImageFormat.Png } => "Only a jpeg or webp screenshot has a quality.",
+            { Format: ImageFormat.Webp, Clip: { } clip } when Math.Max(clip.Width, clip.Height) > LongestSideOfWebp =>
+                $"A webp screenshot can have up to {LongestSideOfWebp} pixels on each side.",
+            _ => ProblemOf(screenshot.Quality, screenshot.Viewport, WidestWindow)
+                ?? ProblemOf(screenshot.FullPage, screenshot.Selector, screenshot.Clip)
         };
 
     // Shared with the screenshot of an action
-    public static string? ProblemOf(int? quality, Viewport? viewport) =>
+    public static string? ProblemOf(bool isWhole, string? selector, ImageClip? clip) =>
+        (isWhole, selector, clip) switch
+        {
+            (_, not null, not null) or (true, not null, _) or (true, _, not null) =>
+                "A screenshot shows the full page, one `selector` or one `clip`.",
+            (_, _, { } part) when !IsPossible(part) =>
+                $"The `clip` of a screenshot must lie within the first {FarthestPixel} pixels and be at least 1 wide "
+                + "and high.",
+            (_, _, { } part) when part.Width * part.Height > MostPixels =>
+                "The `clip` of a screenshot can have up to 40 million pixels.",
+            _ => SelectorRules.ProblemOf(selector)
+        };
+
+    private static bool IsPossible(ImageClip clip) =>
+        clip is
+        {
+            X: >= 0 and <= FarthestPixel,
+            Y: >= 0 and <= FarthestPixel,
+            Width: >= 1 and <= FarthestPixel,
+            Height: >= 1 and <= FarthestPixel
+        };
+
+    // Shared with the screenshot of an action
+    public static string? ProblemOf(int? quality, Viewport? viewport, int widest = 3_840) =>
         (quality, viewport) switch
         {
             ( < 1 or > 100, _) => "The quality of a screenshot must be between 1 and 100.",
-            (_, { Width: < 240 or > 3_840 }) => "The viewport must be 240 to 3840 wide.",
+            (_, { } window) when window.Width < 240 || window.Width > widest =>
+                $"The viewport must be 240 to {widest} wide.",
             (_, { Height: < 240 or > 4_320 }) => "The viewport must be 240 to 4320 high.",
             _ => null
         };

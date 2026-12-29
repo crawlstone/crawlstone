@@ -55,12 +55,12 @@ internal static class CompatFormats
 
     // Firecrawl takes a quality for a png, where it means nothing
     private static ScreenshotFormat Readable(ScreenshotFormat screenshot) =>
-        screenshot.Format is ImageFormat.Jpeg
-            ? screenshot
-            : screenshot with
+        screenshot.Format is ImageFormat.Png
+            ? screenshot with
             {
                 Quality = null
-            };
+            }
+            : screenshot;
 
     private static Exception Unsupported(NamedOption sent)
     {

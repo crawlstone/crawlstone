@@ -251,14 +251,20 @@ internal sealed class ActionRunner(
             ? ImageFormat.Png
             : ImageFormat.Jpeg;
 
-        var spec = new ScreenshotSpec(shot.FullPage, shot.Quality, format, shot.Viewport);
+        var spec = new ScreenshotSpec(shot.FullPage, shot.Quality, format, shot.Viewport)
+        {
+            Selector = shot.Selector,
+            Clip = shot.Clip
+        };
         var before = page.ViewportSize!;
         if (shot.Viewport is { } viewport) await page.SetViewportSizeAsync(viewport.Width, viewport.Height);
 
         var (image, warnings) = await visit.ShootAsync(spec, cancellationToken);
         if (shot.Viewport is not null) await page.SetViewportSizeAsync(before.Width, before.Height);
 
-        Count(image!.Content.Length);
+        if (image is null) throw new ActionFailedException("names a part the page doesn't show");
+
+        Count(image.Content.Length);
         _screenshots.Add(image);
         _warnings.AddRange(warnings);
     }

@@ -54,6 +54,61 @@ public class ScrapeActionTests(ActionFixture fixture) : TestBase(fixture), IClas
     }
 
     [Fact]
+    public async Task Given_No_Element_For_The_Screenshot_Only_A_Page_Of_A_Job_Is_Kept()
+    {
+        // Arrange
+        var request = PageOf(ActionSite()) with
+        {
+            Formats = [new MarkdownFormat(), new ScreenshotFormat { Selector = "#none" }]
+        };
+        var scraper = Host.Services.GetRequiredService<IScraper>();
+
+        // Act
+        var scrape = () => ScrapeAsync(request);
+        var page = await scraper.ScrapeAsync(request, new Caller(CallerKind.Job, null, "Crawl"), Ct);
+
+        // Assert
+        var error = await scrape.Assert.FailsWithAsync(ErrorCode.Unprocessable);
+        page.Markdown.Should().NotBeEmpty();
+        page.Screenshot.Should().BeNull();
+        page.Warnings.Should().Equal(error.Message);
+    }
+
+    [Fact]
+    public async Task Given_A_Webp_The_File_Says_So()
+    {
+        // Arrange
+        var request = PageOf(ActionSite()) with
+        {
+            Formats = [new ScreenshotFormat { Format = ImageFormat.Webp }]
+        };
+
+        // Act
+        var result = await ScrapeAsync(request);
+
+        // Assert
+        var token = result.Screenshot!.Url[(result.Screenshot.Url.LastIndexOf('/') + 1)..];
+        await using var blob = await Host.Services.GetRequiredService<IBlobStore>().OpenAsync(token, Ct);
+        blob!.ContentType.Should().Be("image/webp");
+    }
+
+    [Fact]
+    public async Task Given_An_Element_The_Picture_Of_An_Action_Shows_It_Alone()
+    {
+        // Arrange
+        var size = new ScriptAction { Source = "document.getElementById('box').offsetHeight" };
+        var shot = new ScreenshotAction { Selector = "#box" };
+
+        // Act
+        var result = await ScrapeAsync(With(ActionSite(), size, shot));
+
+        // Assert
+        var picture = await ReadFileAsync(result.Actions!.Screenshots[0]);
+        var height = result.Actions.Scripts[0].Value!.Value.GetInt32();
+        BinaryPrimitives.ReadInt32BigEndian(picture.AsSpan(20)).Should().BeCloseTo(height, 1);
+    }
+
+    [Fact]
     public async Task Given_Typed_And_Clicked_Actions_The_Page_Shows_Their_Result()
     {
         // Arrange

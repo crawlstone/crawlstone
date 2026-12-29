@@ -33,6 +33,11 @@ public sealed record FetchedPage(
     public IReadOnlyList<string> Warnings { get; init; } = [];
 
     /// <summary>
+    /// Why there is no picture of the part that was asked for, or <c>null</c>.
+    /// </summary>
+    public string? ScreenshotProblem { get; init; }
+
+    /// <summary>
     /// Whether a rendered page was read before it was done, so content may be missing.
     /// </summary>
     public bool IsUnfinished { get; init; }

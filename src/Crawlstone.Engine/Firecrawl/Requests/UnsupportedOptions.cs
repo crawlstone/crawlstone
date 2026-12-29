@@ -31,8 +31,6 @@ internal static class UnsupportedOptions
             ["markdown.sourcePreference"] = Off,
             ["images.dedupe"] = ["none"],
             ["images.enrich"] = ["false", "[]"],
-            ["screenshot.clip"] = Off,
-            ["screenshot.selector"] = Off,
             ["screenshot.settleAnimations"] = ["true"],
             ["json.checkPromptInjection"] = Off,
 

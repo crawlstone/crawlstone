@@ -23,4 +23,14 @@ public sealed record ScreenshotAction : PageAction
     /// Window size for this picture, or <c>null</c> to keep the current one.
     /// </summary>
     public Viewport? Viewport { get; init; }
+
+    /// <summary>
+    /// CSS selector of an element to picture alone, the first visible one, <c>null</c> for none.
+    /// </summary>
+    public string? Selector { get; init; }
+
+    /// <summary>
+    /// The part of the page to picture, <c>null</c> for none.
+    /// </summary>
+    public ImageClip? Clip { get; init; }
 }

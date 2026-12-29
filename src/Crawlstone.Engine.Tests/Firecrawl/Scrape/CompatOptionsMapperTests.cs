@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
+using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;
@@ -175,6 +176,26 @@ public class CompatOptionsMapperTests : UnitTestBase
     }
 
     [Fact]
+    public async Task Given_One_Element_Or_A_Part_The_Screenshot_Shows_It_Without_A_Warning()
+    {
+        // Arrange
+        const string element = """{ "formats": [{ "type": "screenshot", "selector": "h1", "format": "webp", "quality": 80 }] }""";
+        const string part =
+            """{ "formats": [{ "type": "screenshot", "clip": { "x": 1, "y": 2.5, "width": 30, "height": 40 } }] }""";
+
+        // Act
+        var ofElement = await _mapping.OptionsOfAsync(element, Ct);
+        var ofPart = await _mapping.OptionsOfAsync(part, Ct);
+        var warnings = await _mapping.WarningsOfAsync(part, Ct);
+
+        // Assert
+        ofElement.Formats.Should().Equal(
+            new ScreenshotFormat { Selector = "h1", Format = ImageFormat.Webp, Quality = 80 });
+        ofPart.Formats.Should().Equal(new ScreenshotFormat { Clip = new ImageClip(1, 2.5, 30, 40) });
+        warnings.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_A_Quality_For_A_Png_It_Means_Nothing()
     {
         // Act
@@ -234,7 +255,7 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "formats": [1] }""", "formats[0]")]
     [InlineData("""{ "formats": [null] }""", "formats[0]")]
     [InlineData("""{ "formats": [{ "fullPage": true }] }""", "formats[0]")]
-    [InlineData("""{ "formats": [{ "type": "screenshot", "format": "webp" }] }""", "formats[0].format")]
+    [InlineData("""{ "formats": [{ "type": "screenshot", "format": "gif" }] }""", "formats[0].format")]
     [InlineData("""{ "formats": [{ "type": "query", "prompt": "a", "mode": "quoted" }] }""", "formats[0]")]
     [InlineData("""{ "location": { "country": 1 } }""", "location.country")]
     [InlineData("""{ "includeTags": "article" }""", "includeTags")]
