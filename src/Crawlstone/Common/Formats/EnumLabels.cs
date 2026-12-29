@@ -109,6 +109,7 @@ public static class EnumLabels
                 ErrorCode.NotCached => "Not in the cache",
                 ErrorCode.LockdownMiss => "Not in the cache, in lockdown",
                 ErrorCode.IdempotencyConflict => "Idempotency key reused",
+                ErrorCode.Conflict => "Already ended",
                 ErrorCode.Timeout => "Timed out",
                 ErrorCode.TooLarge => "Too large",
                 ErrorCode.UnsupportedFile => "File type not supported",
