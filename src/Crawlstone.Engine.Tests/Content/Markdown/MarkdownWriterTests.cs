@@ -139,6 +139,7 @@ public class MarkdownWriterTests : UnitTestBase
         "One.\n\n## Two\n\n- Three\n")]
     [InlineData("<em><p>One.</p><p>Two.</p></em>", "One.\n\nTwo.\n")]
     [InlineData("<strong><div><p>One.</p></div></strong>", "**One.**\n")]
+    [InlineData("<del><p>One.</p><p>Two.</p></del>", "~~One. Two.~~\n")]
     public void Given_Quotes_Emphasis_And_Text_They_Read_As_Written(string html, string expected)
     {
         // Act

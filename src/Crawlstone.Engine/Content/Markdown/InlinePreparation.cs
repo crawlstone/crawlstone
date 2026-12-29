@@ -8,7 +8,8 @@ namespace Crawlstone.Engine.Content.Markdown;
 /// </summary>
 public static class InlinePreparation
 {
-    private static readonly string[] Emphasis = ["strong", "b", "em", "i", "s", "strike", "del", "cite"];
+    // Not what is struck out, or it would read as valid
+    private static readonly string[] Emphasis = ["strong", "b", "em", "i", "cite"];
 
     public static void Prepare(IElement body, CancellationToken cancellationToken)
     {
@@ -77,7 +78,7 @@ public static class InlinePreparation
         }
     }
 
-    // `<b><p>…</p><pre>…`, as Google Docs puts around a whole text: the converter would write it on one line, without code
+    // `<b><p>…</p><pre>…`, as Google Docs has around a text: the converter would write one line, without code
     private static void OpenAroundBlocks(PageElements elements, TextSizes sizes)
     {
         var structures = Descendants.Of(elements.Where(IsStructure));
