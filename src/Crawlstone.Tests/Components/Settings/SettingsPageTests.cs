@@ -190,6 +190,23 @@ public class SettingsPageTests : ComponentTestBase
     }
 
     [Fact]
+    public void Given_A_Change_That_Could_Not_Be_Read_At_First_The_New_Value_Still_Shows()
+    {
+        // Arrange
+        var cut = Render<SettingsPage>();
+        _editor.State = StubSettingsEditor.StateAt(revision: 2, address: "https://two.example/");
+        _editor.NextFailures.Enqueue(new TimeoutException());
+
+        // Act
+        _feed.Publish(new LiveUpdate(LiveTopics.Settings));
+
+        // Assert
+        cut.WaitForAssertion(() =>
+            cut.Find("#setting-sample-address").GetAttribute("value").Should().Be("https://two.example/"));
+        _editor.NextFailures.Should().BeEmpty();
+    }
+
+    [Fact]
     public void The_Heading_Is_There_For_Screen_Readers_Alone()
     {
         // Act
