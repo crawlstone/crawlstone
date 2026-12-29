@@ -31,22 +31,51 @@ internal sealed class CompatJobStarter(
         {
             // The starter describes it whole, but never sees one that is refused before
             entry.Describe(CompatUrls.Of(sent.Url), NoOptions);
-            var plan = await planner.PlanAsync(sent, entry, cancellationToken);
-            var crawl = await mapper.MapAsync(plan?.Request ?? sent, cancellationToken);
+            var crawl = await mapper.MapAsync(sent, cancellationToken);
             var key = KeyOf(request, sent with { Others = WithoutOrigin(sent.Others) });
-            var job = await CompatJobRefusals.Translated(
-                CompatJobMapper.ScrapeOptionsField,
-                () => jobs.StartCrawlAsync(
-                    crawl.Request, caller, key, OriginOf(crawl.Warnings), cancellationToken));
-            entry.Succeed(crawl.Warnings);
+            var isPlanned = CrawlPlanner.IsAsked(sent);
 
-            return StartedOf(job, request, invalidUrls: null, crawl.Warnings) with
+            // The model costs, so nobody asks it for a crawl that is refused anyway or runs already
+            var job = isPlanned
+                ? await CompatJobRefusals.Translated(
+                    CompatJobMapper.ScrapeOptionsField,
+                    () => jobs.CheckCrawlAsync(crawl.Request, caller, key, cancellationToken))
+                : null;
+            CrawlPlan? plan = null;
+
+            if (job is null)
             {
-                PromptGeneratedOptions = plan?.Generated,
-                FinalCrawlerOptions = plan is null ? null : CompatCrawlOptions.Of(crawl.Request)
-            };
+                if (isPlanned)
+                {
+                    plan = await planner.PlanAsync(sent, entry, cancellationToken);
+                    crawl = await mapper.MapAsync(plan.Request, cancellationToken);
+                }
+
+                job = await CompatJobRefusals.Translated(
+                    CompatJobMapper.ScrapeOptionsField,
+                    () => jobs.StartCrawlAsync(
+                        crawl.Request, caller, key, OriginOf(crawl.Warnings), cancellationToken));
+            }
+
+            entry.Succeed(crawl.Warnings);
+            var started = StartedOf(job, request, invalidUrls: null, crawl.Warnings);
+
+            return isPlanned
+                ? WithOptions(started, job, crawl.Request, plan)
+                : started;
         });
     }
+
+    // An earlier start's crawl has the options of its own plan, which nobody kept apart from the others
+    private static CompatJobStarted WithOptions(
+        CompatJobStarted started, JobReference job, CrawlRequest crawl, CrawlPlan? plan) =>
+        job.EarlierRequest is { } earlier
+            ? started with { FinalCrawlerOptions = CompatCrawlOptions.Of(earlier) }
+            : started with
+            {
+                PromptGeneratedOptions = plan?.Generated,
+                FinalCrawlerOptions = CompatCrawlOptions.Of(crawl)
+            };
 
     public async Task<CompatParamsPreview> PreviewAsync(
         HttpRequest request, Caller caller, CancellationToken cancellationToken)
@@ -57,8 +86,8 @@ internal sealed class CompatJobStarter(
         {
             var url = CompatUrls.Of(sent.Url);
             entry.Describe(url, NoOptions);
-            var plan = await planner.PlanAsync(sent, entry, cancellationToken)
-                ?? throw CompatRefusals.Of("prompt", "`prompt` is required.");
+            await jobs.AskGatesAsync(caller, cancellationToken);
+            var plan = await planner.PlanAsync(sent, entry, cancellationToken);
             entry.Succeed([]);
 
             return new CompatParamsPreview(new Dictionary<string, JsonElement>(plan.Generated)

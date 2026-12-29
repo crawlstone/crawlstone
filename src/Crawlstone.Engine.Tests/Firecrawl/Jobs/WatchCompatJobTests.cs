@@ -141,6 +141,28 @@ public class WatchCompatJobTests(JobsFixture fixture) : CompatJobsTestBase(fixtu
     }
 
     [Fact]
+    public async Task Given_A_Key_Whose_Sockets_Have_Closed_There_Is_Room_For_Others()
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        var ended = await EndedAsync(Batches, new { urls = NewSite().Urls(1) }, key);
+        var running = await StartedAsync(Batches, new { urls = HeldSite().Urls(1) }, key);
+
+        for (var i = 0; i < SocketPlaces.MostPerKey; i++)
+        {
+            using var watcher = await WatchAsync($"{Batches}/{ended}", key.Secret.Reveal());
+            await watcher.RestAsync(Ct);
+        }
+
+        // Act
+        using var next = await WatchAsync($"{Batches}/{running}", key.Secret.Reveal());
+        var message = await next.NextAsync(Ct);
+
+        // Assert
+        message.Should().NotBeNull();
+    }
+
+    [Fact]
     public async Task Given_A_Key_That_Is_Revoked_Meanwhile_The_Socket_Closes()
     {
         // Arrange

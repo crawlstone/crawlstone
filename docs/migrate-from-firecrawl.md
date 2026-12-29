@@ -54,7 +54,8 @@ curl https://crawlstone.example.com/v2/parse \
 - Feedback is accepted and dropped.
 - The SDK repeats a timeout four times, so a page that takes 60 seconds takes four minutes to fail.
 - `watcher()` of the SDKs works over a WebSocket. A key can have 10 open at once, any more ask again and again instead.
-  The JavaScript SDK sends its key in the header `Sec-WebSocket-Protocol`, so don't let your proxy log that one.
+  The JavaScript SDK sends its key in the header `Sec-WebSocket-Protocol`, and the answer repeats it, so
+  don't let your proxy log that header of either.
 - The start page of a crawl is among its results, also when `includePaths` doesn't match it.
 - `includePaths` and `excludePaths` take 100 patterns each, with up to 1,000 characters per pattern.
 - Job results come in the order they finished. Match them by `metadata.sourceURL`.

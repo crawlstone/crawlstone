@@ -1,4 +1,5 @@
 using Crawlstone.Engine.ApiKeys.Requests;
+using Crawlstone.Engine.Firecrawl.Endpoints;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Endpoints;
 using Crawlstone.Engine.Jobs.Projections;
@@ -34,6 +35,23 @@ public class JobGateTests(JobsFixture fixture) : CompatJobsTestBase(fixture)
         // Assert
         Body(result)["code"]!.GetValue<string>().Should().Be(code);
         jobs.Should().BeEmpty();
+    }
+
+    // This host has no model, which a request that gets as far as one is told
+    [Theory]
+    [InlineData(PostCompatCrawlEndpoint.Route)]
+    [InlineData(PostParamsPreviewEndpoint.Route)]
+    public async Task Given_A_Refusing_Gate_No_Model_Is_Asked_To_Plan_A_Crawl(string route)
+    {
+        // Arrange
+        var key = await IssueKeyAsync(Job.KeyName);
+        Fixture.Gate.Close(key.Name);
+
+        // Act
+        var result = await StartAsync(route, new { url = NewSite().Url("/a"), prompt = "Only the blog." }, key, 402);
+
+        // Assert
+        Body(result)["code"]!.GetValue<string>().Should().Be("PAYMENT_REQUIRED");
     }
 
     [Fact]

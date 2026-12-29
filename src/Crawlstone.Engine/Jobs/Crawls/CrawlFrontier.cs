@@ -40,14 +40,17 @@ internal sealed class CrawlFrontier(IDocumentSession session, JobChange change)
 
     private async Task AddHomepagesAsync(JobPage page, CrawlFindings findings, CancellationToken cancellationToken)
     {
-        FoundPage[] found = [.. findings.ExternalHomepages.Take(MostUnasked - change.Progress.Unasked)];
-        if (found.Length == 0) return;
-
-        var known = await FindKnownAsync(found, cancellationToken);
-
-        foreach (var homepage in found.Where(homepage => !known.Contains(homepage.Key)))
+        foreach (var found in findings.ExternalHomepages.Chunk(PagesAtOnce))
         {
-            change.AddUnasked(NewPage(homepage, page), PageOmission.ExternalHomepage);
+            var room = MostUnasked - change.Progress.Unasked;
+            if (room <= 0) return;
+
+            var known = await FindKnownAsync(found, cancellationToken);
+
+            foreach (var homepage in found.Where(candidate => !known.Contains(candidate.Key)).Take(room))
+            {
+                change.AddUnasked(NewPage(homepage, page), PageOmission.ExternalHomepage);
+            }
         }
     }
 

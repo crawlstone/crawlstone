@@ -78,8 +78,11 @@ public sealed record CompatCrawlOptions
     /// </summary>
     public required CompatCrawlScrapeOptions ScrapeOptions { get; init; }
 
-    internal static CompatCrawlOptions Of(OpenJob crawl) =>
-        Of(crawl.Request.Deserialize<CrawlRequest>(CrawlstoneJson.Options)!);
+    internal static CompatCrawlOptions Of(OpenJob crawl) => Of(crawl.Request);
+
+    // Of a request as a job may show it
+    internal static CompatCrawlOptions Of(JsonElement request) =>
+        Of(request.Deserialize<CrawlRequest>(CrawlstoneJson.Options)!);
 
     internal static CompatCrawlOptions Of(CrawlRequest request) =>
         new()
