@@ -50,6 +50,20 @@ public class JobsPageTests : JobsPageTestBase
     }
 
     [Fact]
+    public void Given_A_Job_A_Second_Line_Has_Its_Progress_For_Narrow_Screens()
+    {
+        // Arrange
+        Jobs.Rows.Add(JobRows.Crawl);
+
+        // Act
+        var cut = Render<JobsPage>();
+
+        // Assert
+        cut.WaitForElement(".job-brief time", Timeouts.Render);
+        cut.Find(".job-brief-progress").TextContent.Should().Be("74 of 128");
+    }
+
+    [Fact]
     public void Given_A_Job_With_A_Warning_Its_Row_Has_A_Sign_That_Says_It()
     {
         // Arrange

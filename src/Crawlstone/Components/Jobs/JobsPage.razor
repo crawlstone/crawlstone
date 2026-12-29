@@ -49,6 +49,10 @@
                                 </span>
                             }
                         </span>
+                        <span class="job-brief">
+                            <RelativeTime At="job.StartedAt" />
+                            <span class="job-brief-progress">@(job.Total > 0 ? ProgressOf(job) : "No pages")</span>
+                        </span>
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobRow" Title="Type" Class="job-more job-type" CellClass="job-more">
