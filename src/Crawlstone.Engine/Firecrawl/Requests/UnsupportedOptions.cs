@@ -18,13 +18,11 @@ internal static class UnsupportedOptions
         new(StringComparer.Ordinal)
         {
             ["checkPromptInjection"] = Off,
-            ["colorScheme"] = ["light"],
             ["dismissCookies"] = Off,
             ["dismissPopups"] = Off,
             ["domainTools"] = Off,
             ["fastMode"] = ["false", "true"],
             ["ignoreRobotsTxt"] = Off,
-            ["includeFrames"] = ["auto", "false"],
             ["onlyCleanContent"] = Off,
             ["profile"] = Off,
             ["prompt"] = [""],
@@ -32,7 +30,6 @@ internal static class UnsupportedOptions
             ["robotsUserAgent"] = [""],
             ["threatProtection"] = ["off"],
             ["timeoutBehavior"] = ["fail"],
-            ["viewport"] = Off,
             ["webBotAuth"] = Off,
 
             ["markdown.sourcePreference"] = Off,

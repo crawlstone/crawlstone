@@ -35,6 +35,21 @@ public sealed record BrowserOptions
     public bool BlockAds { get; init; } = true;
 
     /// <summary>
+    /// The size of the window, or <c>null</c> for the usual one. The viewport of a screenshot goes before it.
+    /// </summary>
+    public Viewport? Viewport { get; init; }
+
+    /// <summary>
+    /// The colors the page is asked for.
+    /// </summary>
+    public PageColors ColorScheme { get; init; }
+
+    /// <summary>
+    /// Whether what frames of the page's own site show is part of the page.
+    /// </summary>
+    public bool IncludeFrames { get; init; } = true;
+
+    /// <summary>
     /// The steps to run on the page, in order.
     /// </summary>
     public IReadOnlyList<PageAction> Actions { get; init; } = [];

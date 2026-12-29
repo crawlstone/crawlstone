@@ -41,7 +41,8 @@ public class CompatOptionsMapperTests : UnitTestBase
               "onlyMainContent": false, "includeTags": ["article"], "excludeTags": [".ad"], "removeBase64Images": false,
               "waitFor": 250, "mobile": true, "blockAds": false, "timeout": 30000, "skipTlsVerification": true,
               "headers": { "X-CuStom": "1" }, "location": { "country": "AT", "languages": ["de-AT"] },
-              "maxAge": 604800000, "minAge": 1, "storeInCache": false, "proxy": "basic"
+              "maxAge": 604800000, "minAge": 1, "storeInCache": false, "proxy": "basic",
+              "viewport": { "width": 800, "height": 600 }, "colorScheme": "dark", "includeFrames": false
             }
             """;
 
@@ -56,6 +57,9 @@ public class CompatOptionsMapperTests : UnitTestBase
         options.Browser.WaitForMs.Should().Be(250);
         options.Browser.Mobile.Should().BeTrue();
         options.Browser.BlockAds.Should().BeFalse();
+        options.Browser.Viewport.Should().Be(new Viewport(800, 600));
+        options.Browser.ColorScheme.Should().Be(PageColors.Dark);
+        options.Browser.IncludeFrames.Should().BeFalse();
         options.Request.TimeoutMs.Should().Be(30_000);
         options.Request.SkipTlsVerification.Should().BeTrue();
         options.Request.Headers.Keys.Should().Equal("X-CuStom");
@@ -80,6 +84,20 @@ public class CompatOptionsMapperTests : UnitTestBase
 
         // Assert
         options.Request.Languages.Should().Equal(languages);
+    }
+
+    [Theory]
+    [InlineData("null", true)]
+    [InlineData("true", true)]
+    [InlineData("\"auto\"", true)]
+    [InlineData("\"false\"", false)]
+    public async Task Given_A_Wish_For_Frames_Only_A_No_Leaves_Them_Out(string sent, bool isIncluded)
+    {
+        // Act
+        var options = await _mapping.OptionsOfAsync($$"""{ "includeFrames": {{sent}} }""", Ct);
+
+        // Assert
+        options.Browser.IncludeFrames.Should().Be(isIncluded);
     }
 
     [Fact]
@@ -304,9 +322,6 @@ public class CompatOptionsMapperTests : UnitTestBase
     [InlineData("""{ "profile": { "name": "shop" } }""", "profile")]
     [InlineData("""{ "redactPII": true }""", "redactPII")]
     [InlineData("""{ "onlyCleanContent": true }""", "onlyCleanContent")]
-    [InlineData("""{ "viewport": { "width": 800, "height": 600 } }""", "viewport")]
-    [InlineData("""{ "colorScheme": "dark" }""", "colorScheme")]
-    [InlineData("""{ "includeFrames": true }""", "includeFrames")]
     [InlineData("""{ "timeoutBehavior": "return-partial" }""", "timeoutBehavior")]
     [InlineData("""{ "dismissPopups": true }""", "dismissPopups")]
     [InlineData("""{ "formats": [{ "type": "markdown", "sourcePreference": "markdown" }] }""", "markdown.sourcePreference")]

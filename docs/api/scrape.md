@@ -70,6 +70,9 @@ ones under `scrape`.
 | `browser.waitForMs` | `0` | Waits longer after the page is ready |
 | `browser.mobile` | `false` | Loads the page as on a phone |
 | `browser.blockAds` | `true` | Skips known hosts of ads, tracking and consent banners |
+| `browser.viewport` | | Size of Chrome's window, such as `{ "width": 800, "height": 600 }` |
+| `browser.colorScheme` | `light` | `dark` asks for the page's dark colors |
+| `browser.includeFrames` | `true` | Reads frames of the page's own site as part of it |
 | `browser.actions` | | [Steps](#actions) to run before the page is read |
 | `request.timeoutMs` | `60000` | Time for the whole request, 1,000 to 300,000 |
 | `request.headers` | | Extra headers for the site |

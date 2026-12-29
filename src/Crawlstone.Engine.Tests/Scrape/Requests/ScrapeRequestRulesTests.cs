@@ -153,7 +153,7 @@ public class ScrapeRequestRulesTests : UnitTestBase
             "formats: A request needs between 1 and 10 formats.",
             "content.include: A selector can't be null.",
             "content.exclude: 'p[' is not a CSS selector Crawlstone supports.",
-            "browser.mode: Waits, actions and screenshots need the browser, which `never` turns off.",
+            "browser.mode: Waits, actions, screenshots, viewport and dark mode need a browser, not `never`.",
             "browser.waitForMs: The wait can't be negative.",
             "browser.waitForSelector: The selector must have between 1 and 500 characters.",
             "browser.actions: An action can't be null.",

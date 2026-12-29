@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Crawlstone.Engine.Fetch.Requests;
 
 namespace Crawlstone.Engine.Firecrawl.Scrape;
 
@@ -23,6 +24,13 @@ internal record CompatScrapeOptions
     public bool? Mobile { get; init; }
 
     public bool? BlockAds { get; init; }
+
+    public Viewport? Viewport { get; init; }
+
+    public PageColors? ColorScheme { get; init; }
+
+    // `auto` or whether they are read
+    public JsonElement? IncludeFrames { get; init; }
 
     public IReadOnlyList<JsonElement>? Actions { get; init; }
 

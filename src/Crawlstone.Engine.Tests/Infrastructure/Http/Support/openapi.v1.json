@@ -676,6 +676,22 @@
           "blockAds": {
             "type": "boolean"
           },
+          "viewport": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Viewport"
+              }
+            ]
+          },
+          "colorScheme": {
+            "$ref": "#/components/schemas/PageColors"
+          },
+          "includeFrames": {
+            "type": "boolean"
+          },
           "actions": {
             "type": "array"
           }
@@ -1460,6 +1476,12 @@
           }
         }
       },
+      "PageColors": {
+        "enum": [
+          "light",
+          "dark"
+        ]
+      },
       "PageHeading": {
         "required": [
           "level",
@@ -2117,6 +2139,31 @@
         }
       },
       "TimeRange": {},
+      "Viewport": {
+        "required": [
+          "width",
+          "height"
+        ],
+        "type": "object",
+        "properties": {
+          "width": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "WebHit": {
         "required": [
           "position",

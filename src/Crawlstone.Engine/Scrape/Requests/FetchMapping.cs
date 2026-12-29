@@ -37,6 +37,11 @@ internal static class FetchMapping
                 Actions: request.Browser.Actions,
                 Screenshot: request.ScreenshotSpec,
                 HostDelay: null
-            );
+            )
+            {
+                Viewport = request.Browser.Viewport,
+                ColorScheme = request.Browser.ColorScheme,
+                IncludeFrames = request.Browser.IncludeFrames
+            };
     }
 }

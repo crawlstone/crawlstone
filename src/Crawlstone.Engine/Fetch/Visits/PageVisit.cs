@@ -565,7 +565,8 @@ internal sealed class PageVisit
 
     public async Task<byte[]> ReadHtmlAsync()
     {
-        var html = await _scripts.RunAsync<string>(PageSnapshot.Html, _limits.Bytes, MostFrames, LongestFrame);
+        var frames = _request.Needs.IncludeFrames ? MostFrames : 0;
+        var html = await _scripts.RunAsync<string>(PageSnapshot.Html, _limits.Bytes, frames, LongestFrame);
 
         return html is null
             ? throw TooLarge()

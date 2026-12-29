@@ -104,7 +104,7 @@ public static class EnumLabels
                 ErrorCode.BlockedAddress => "Address is blocked",
                 ErrorCode.RobotsDenied => "Disallowed by robots.txt",
                 ErrorCode.NotFound => "Not found",
-                ErrorCode.NotCached or ErrorCode.LockdownMiss => "Not in the cache",
+                ErrorCode.NotCached or ErrorCode.LockdownMiss => "Lockdown, not in the cache",
                 ErrorCode.IdempotencyConflict => "Idempotency key reused",
                 ErrorCode.Timeout => "Timed out",
                 ErrorCode.TooLarge => "Too large",

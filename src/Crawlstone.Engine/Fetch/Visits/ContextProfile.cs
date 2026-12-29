@@ -39,6 +39,7 @@ internal sealed partial class ContextProfile(RequestHeaders headers)
             ExtraHTTPHeaders = forEveryone,
             ViewportSize = ViewportOf(needs),
             ScreenSize = ScreenOf(needs),
+            ColorScheme = needs.ColorScheme is PageColors.Dark ? ColorScheme.Dark : ColorScheme.Light,
             IsMobile = needs.Mobile,
             HasTouch = needs.Mobile,
             DeviceScaleFactor = needs.Mobile ? 2 : 1,
@@ -52,7 +53,7 @@ internal sealed partial class ContextProfile(RequestHeaders headers)
 
     private static ViewportSize ViewportOf(FetchNeeds needs)
     {
-        if (needs.Screenshot?.Viewport is not { } chosen) return needs.Mobile ? Phone : Desktop;
+        if ((needs.Screenshot?.Viewport ?? needs.Viewport) is not { } chosen) return needs.Mobile ? Phone : Desktop;
 
         return new ViewportSize
         {

@@ -155,7 +155,7 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     public async Task Given_Markdown_Without_Links_And_Images_The_Rest_Of_The_Page_Has_Them()
     {
         // Arrange
-        const string html = """<main><p>Zur <a href="/zirbe">Zirbe</a> <img src="data:image/png;base64,AA=="></p></main>""";
+        const string html = """<p>Zur <a href="/zirbe">Zirbe</a> <img src="data:image/png;base64,AA=="></p>""";
         var site = Fixture.Site.NewHost().Answer("/", SiteAnswers.Html(html));
         const string formats = """[{ "type": "markdown", "includeLinks": false, "includeImages": false }, "html"]""";
 
@@ -249,6 +249,8 @@ public class PostCompatScrapeEndpointTests(ScrapingFixture fixture) : CompatTest
     [InlineData(""" "timeout": 300001 """, "timeout")]
     [InlineData(""" "waitFor": 60001 """, "actions")]
     [InlineData(""" "waitFor": -1 """, "waitFor")]
+    [InlineData(""" "viewport": { "width": 100, "height": 600 } """, "viewport")]
+    [InlineData(""" "includeFrames": "some" """, "includeFrames")]
     [InlineData(""" "waitFor": "" """, "waitFor")]
     [InlineData(""" "includeTags": ["a["] """, "includeTags")]
     [InlineData(""" "excludeTags": ["a["] """, "excludeTags")]

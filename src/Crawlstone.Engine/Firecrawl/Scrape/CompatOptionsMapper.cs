@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Crawlstone.Engine.Content.Options;
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
@@ -82,11 +83,24 @@ internal sealed class CompatOptionsMapper(CompatProxies proxies)
         {
             Mobile = sent.Mobile ?? defaults.Mobile,
             BlockAds = sent.BlockAds ?? defaults.BlockAds,
+            Viewport = sent.Viewport,
+            ColorScheme = sent.ColorScheme ?? defaults.ColorScheme,
+            IncludeFrames = FramesOf(sent.IncludeFrames) ?? defaults.IncludeFrames,
             Actions = actions
         };
 
         return CompatWaits.Apply(options, sent.WaitFor);
     }
+
+    // Crawlstone tells no frame with content from others, so `auto` is as good as `true`
+    private static bool? FramesOf(JsonElement? sent) =>
+        sent?.ToString().ToLowerInvariant() switch
+        {
+            null or "" => null,
+            "auto" or "true" => true,
+            "false" => false,
+            _ => throw CompatRefusals.Of("includeFrames", "`includeFrames` must be `auto`, `true` or `false`.")
+        };
 
     private static RequestOptions RequestOf(CompatScrapeOptions sent, ProxyUse proxy)
     {

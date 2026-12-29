@@ -54,13 +54,16 @@ public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
         RuleFor(request => request.Browser.Mode)
             .NotEqual(BrowserMode.Never)
             .When(NeedsBrowser)
-            .WithMessage("Waits, actions and screenshots need the browser, which `never` turns off.");
+            .WithMessage("Waits, actions, screenshots, viewport and dark mode need a browser, not `never`.");
 
         RuleFor(request => request.Browser.WaitForMs)
             .GreaterThanOrEqualTo(0)
             .WithMessage("The wait can't be negative.");
 
         RuleFor(request => request.Browser.WaitForSelector).HasNoProblem(SelectorRules.ProblemOf);
+
+        RuleFor(request => request.Browser.Viewport)
+            .HasNoProblem(viewport => FormatRules.ProblemOf(quality: null, viewport));
 
         RuleFor(request => request.Browser.Actions)
             .HasNoProblem(ActionRules.ProblemOf)
@@ -99,6 +102,8 @@ public sealed class ScrapeRequestValidator : AbstractValidator<ScrapeRequest>
     private static bool NeedsBrowser(ScrapeRequest request) =>
         request.Browser.WaitForMs > 0
         || request.Browser.WaitForSelector is not null
+        || request.Browser.Viewport is not null
+        || request.Browser.ColorScheme is PageColors.Dark
         || request.Browser.Actions.Count > 0
         || request.Formats.OfType<ScreenshotFormat>().Any();
 

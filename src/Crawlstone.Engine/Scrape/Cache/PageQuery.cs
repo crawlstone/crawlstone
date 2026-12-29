@@ -117,7 +117,17 @@ internal sealed record PageQuery
         var country = request.Request.Country?.ToLowerInvariant();
         var languages = request.Request.Languages.Select(language => language.ToLowerInvariant());
         var parts = JsonSerializer.SerializeToUtf8Bytes(new { url, request.Browser.Mobile, country, languages });
+        var window = WindowOf(request.Browser);
 
-        return Convert.ToHexStringLower(SHA256.HashData(parts));
+        return Convert.ToHexStringLower(SHA256.HashData([.. parts, .. window]));
+    }
+
+    // Nothing for the usual one, so pages from before these options are still found
+    private static byte[] WindowOf(BrowserOptions browser)
+    {
+        var (viewport, colors, frames) = (browser.Viewport, browser.ColorScheme, browser.IncludeFrames);
+        var isUsual = viewport is null && colors is PageColors.Light && frames;
+
+        return isUsual ? [] : JsonSerializer.SerializeToUtf8Bytes(new { viewport, colors, frames });
     }
 }
