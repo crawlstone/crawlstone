@@ -221,6 +221,7 @@ public class JobContractTests(ContractFixture fixture) : ContractTestBase(fixtur
         cancelled.Next.Should().BeNull();
     }
 
+    // This SDK repeats a 409, for three to four seconds by default. The others read it as "nothing to cancel"
     [Fact]
     public async Task Given_A_Crawl_That_Has_Ended_The_Sdk_Cannot_Cancel_It()
     {
@@ -233,8 +234,8 @@ public class JobContractTests(ContractFixture fixture) : ContractTestBase(fixtur
         var failure = await Record.ExceptionAsync(() => client.CancelCrawlAsync(job.Id!, Ct));
 
         // Assert
-        failure.Assert.Failed<FirecrawlException>(404, "NOT_FOUND");
-        Calls.Attempts.Should().Be(attempts + 1);
+        failure.Assert.Failed<FirecrawlException>(409, "CONFLICT");
+        Calls.Attempts.Should().Be(attempts + 2);
     }
 
     [Fact]
