@@ -14,6 +14,8 @@ public sealed class SettingsEditor(
 {
     private const string LostSecret = "Crawlstone can't read the stored one. Enter it again.";
 
+    private const string MovedSecret = "Enter it again, since it goes to another address now.";
+
     public IReadOnlyList<EditableSection> Sections { get; } = [.. sections];
 
     public async Task<SectionState> ReadAsync(EditableSection section, CancellationToken cancellationToken)
@@ -88,8 +90,7 @@ public sealed class SettingsEditor(
         {
             var path = before.Section.PathOf(setting);
 
-            // Postgres stores no null character in jsonb
-            var text = values[setting.Name]?.Replace("\0", "").Trim();
+            var text = Entered(values, setting);
 
             // Nobody means an empty secret by a space in its field
             if (setting.IsSecret && text is "") continue;
@@ -106,6 +107,10 @@ public sealed class SettingsEditor(
         return after;
     }
 
+    // Postgres stores no null character in jsonb
+    private static string? Entered(IReadOnlyDictionary<string, string?> values, EditableSetting setting) =>
+        values.GetValueOrDefault(setting.Name)?.Replace("\0", "").Trim();
+
     private IReadOnlyList<SettingFailure> FailuresOf(
         StoredSection before, Dictionary<string, string> after, IReadOnlyDictionary<string, string?> values)
     {
@@ -121,8 +126,32 @@ public sealed class SettingsEditor(
         [
             .. composer
                 .Check(section, after)
-                .Select(failure => new SettingFailure(failure.PropertyName, InWords(section, failure.ErrorMessage)))
+                .Select(failure => new SettingFailure(failure.PropertyName, InWords(section, failure.ErrorMessage))),
+            .. section.Settings
+                .Where(setting => setting.SentTo is not null && string.IsNullOrEmpty(Entered(values, setting)))
+                .Where(setting => GoesElsewhere(setting, before, after))
+                .Select(setting => new SettingFailure(setting.Name, MovedSecret))
         ];
+    }
+
+    // Nobody can read a secret here, so whoever names another address for it has to know it
+    private bool GoesElsewhere(EditableSetting secret, StoredSection before, Dictionary<string, string> after)
+    {
+        var section = before.Section;
+        var path = section.PathOf(secret);
+        var address = section.Settings.Single(setting => setting.Name == secret.SentTo);
+        var target = ValueOf(address, after);
+        if (target.Length == 0 || ValueOf(secret, after).Length == 0) return false;
+
+        // The configured secret belongs to the configured address
+        var isStored = after.TryGetValue(path, out var text);
+        if (!isStored && target == composer.DefaultOf(section, address)) return false;
+
+        var isSame = text == before.Values.GetValueOrDefault(path) && !before.Unreadable.Contains(path);
+        return !isSame || target != ValueOf(address, before.Values);
+
+        string ValueOf(EditableSetting setting, IReadOnlyDictionary<string, string> stored) =>
+            stored.GetValueOrDefault(section.PathOf(setting)) ?? composer.DefaultOf(section, setting);
     }
 
     // The log names a setting by its key, the dashboard by its label

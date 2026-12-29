@@ -20,6 +20,12 @@ public sealed record EditableSetting(string Name, string Label, string Help, boo
     public IReadOnlyList<SettingChoice> Choices { get; init; } = [];
 
     /// <summary>
+    /// The name of the setting with the address a secret is sent to, <c>null</c> when that is fixed. A new address
+    /// takes the secret only when it is entered along with it.
+    /// </summary>
+    public string? SentTo { get; init; }
+
+    /// <summary>
     /// A value as a person reads it, with its unit or under the label of its choice.
     /// </summary>
     public string InWords(string value)

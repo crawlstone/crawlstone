@@ -11,6 +11,10 @@ What you save applies at once and wins over the environment. The page marks each
 configuration and says what is configured there. **Use the configuration** deletes the stored values of a section,
 secrets included, and goes back to the variables.
 
+A key or client secret stays with the address it was entered for. If you change the address of the language model or the
+issuer of the sign-in, enter the secret again, also when a variable sets it. If the new model needs no key, enter any
+text.
+
 Each section has its own address, so you can link to it. If you open another section before you save, what you typed
 stays, and the list marks the section as **Not saved**. It is gone once you leave the settings.
 

@@ -121,7 +121,8 @@ public class StoredSignInTests(ProductionFixture fixture) : TestBase(fixture), I
         // Arrange
         await SaveAsync(new Dictionary<string, string?>
         {
-            [nameof(IdentityProviderOptions.Authority)] = "https://wrong.example/crawlstone"
+            [nameof(IdentityProviderOptions.Authority)] = "https://wrong.example/crawlstone",
+            [nameof(IdentityProviderOptions.ClientSecret)] = "wrong-secret"
         });
 
         // Act
