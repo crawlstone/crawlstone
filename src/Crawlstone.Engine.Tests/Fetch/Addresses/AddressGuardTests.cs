@@ -102,6 +102,16 @@ public class AddressGuardTests : UnitTestBase
         await check.Should().NotThrowAsync();
     }
 
+    [Fact]
+    public async Task Given_An_Unknown_Name_That_Must_Be_Known_No_Proxy_May_Look_It_Up()
+    {
+        // Arrange
+        var check = () => Guard.EnsureProxiedAsync(Host, 443, Ct, mustBeKnown: true);
+
+        // Act & Assert
+        await check.Assert.FailsWithAsync(ErrorCode.DnsFailed);
+    }
+
     [Theory]
     [InlineData(22)]
     [InlineData(25)]

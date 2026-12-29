@@ -119,6 +119,22 @@ public class SystemProxyTests : NetworkTestBase
     }
 
     [Fact]
+    public async Task Given_A_System_Proxy_A_Private_Proxy_May_Look_Up_What_Crawlstone_Does_Not_Know()
+    {
+        // Arrange
+        await using var system = new TestProxy();
+        await using var proxy = new TestProxy();
+        var url = new Uri($"http://unknown.example:{Site.Port}/");
+        var visit = VisitTo(url, Egress.Through(EgressProxies.At(proxy.Address)));
+
+        // Act
+        await FollowerBehind(system.Address).FollowAsync(visit, EnterFreely, Ct);
+
+        // Assert
+        proxy.Requests.Should().Equal($"GET {url} HTTP/1.1");
+    }
+
+    [Fact]
     public async Task Given_A_System_Proxy_With_A_Password_It_Is_Sent()
     {
         // Arrange

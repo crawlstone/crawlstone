@@ -126,7 +126,7 @@ You add the proxies themselves [in the dashboard](dashboard/proxies.md).
 | `PROXIES_FAILURES_TO_REST` | `3` | Failures in a row before a proxy rests, 1 to 100. |
 | `PROXIES_REST_MINUTES` | `10` | The first rest, 1 to 120. Each further one is twice as long, up to two hours. |
 | `PROXIES_TEST_URL` | `https://api.ipify.org/` | The page a proxy must reach to pass its test. That site sees your proxies' addresses. Empty switches the tests off. |
-| `PROXIES_ALLOWED_PRIVATE_HOSTS_0` | | A proxy that may have a private address, such as `10.0.0.5:3128`. |
+| `PROXIES_ALLOWED_PRIVATE_HOSTS_0` | | A proxy that may have a private address, such as `10.0.0.5:3128`. Close that proxy to your own network, since it resolves the names itself. |
 
 ## Content
 
