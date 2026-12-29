@@ -61,6 +61,14 @@
     width: calc(var(--space-12) * 3 + var(--space-8));
 }
 
+/* On a phone the time stands below the address, which then has its place */
+.request-table ::deep .request-when {
+    display: none;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+}
+
 /* A message spans the hidden columns too, which in a fixed layout would take their share of the header */
 .request-table ::deep table:has(.data-table-message) {
     table-layout: auto;
@@ -94,6 +102,21 @@
     }
 
     .request-table ::deep col:nth-child(n+4) {
+        display: none;
+    }
+}
+
+@media (max-width: 40rem) {
+    .request-table ::deep .request-time,
+    .request-table ::deep .request-scheme {
+        display: none;
+    }
+
+    .request-table ::deep .request-when {
+        display: block;
+    }
+
+    .request-table ::deep col:first-child {
         display: none;
     }
 }

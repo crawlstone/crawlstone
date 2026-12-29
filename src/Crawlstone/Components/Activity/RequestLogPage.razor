@@ -23,8 +23,8 @@
             <Select TValue="string" Value="@(_filter.KeyId?.ToString() ?? "")" ValueChanged='value => ShowAsync("key", value)'
                     Items="KeyValues" ItemText="KeyLabel" Label="API key" />
         }
-        <FilterInput Value="@Host" Filter='value => ShowAsync("host", value)' Placeholder="Host"
-                     aria-label="Host" />
+        <FilterInput Value="@Host" Filter='value => ShowAsync("host", value)' Placeholder="Whole host name"
+                     aria-label="Whole host name" />
         <FilterInput Value="@Search" Filter='value => ShowAsync("q", value)' Placeholder="Address starts with"
                      aria-label="Address starts with" />
         @if (ErrorReason is { } reason)
@@ -63,14 +63,22 @@
         <DataTable TItem="RequestRecord" ItemsProvider="_rows.Provider" Label="Requests"
                    Density="DataTableDensity.Compact">
             <Columns>
-                <DataTableColumn TItem="RequestRecord" Title="Time" Class="request-time">
+                <DataTableColumn TItem="RequestRecord" Title="Time" Class="request-time" CellClass="request-time">
                     <Template Context="record"><RelativeTime At="record.At" /></Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Address or query">
                     <Template Context="record">
                         <RowButton Class="request-open" title="@record.Target" OnClick="() => Open(record)">
-                            @(record.Target ?? "No address")
+                            @if (record.Target is { } target && SchemeOf(target) is { Length: > 0 } scheme)
+                            {
+                                <span class="request-scheme">@scheme</span>@target[scheme.Length..]
+                            }
+                            else
+                            {
+                                @(record.Target ?? "No address")
+                            }
                         </RowButton>
+                        <span class="request-when"><RelativeTime At="record.At" /></span>
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Type" Class="request-most request-type"
@@ -275,6 +283,11 @@
         _address.SetAsync(name, name == "range" && value == DefaultRange ? null : value);
 
     private Task ClearAsync() => _address.ClearAsync("kind", "outcome", "host", "nohost", "key", "error", "q");
+
+    private static string SchemeOf(string target) =>
+        target.StartsWith(Uri.UriSchemeHttps + Uri.SchemeDelimiter, StringComparison.Ordinal)
+            ? Uri.UriSchemeHttps + Uri.SchemeDelimiter
+            : "";
 
     private static string RangeLabel(string range) =>
         range switch
