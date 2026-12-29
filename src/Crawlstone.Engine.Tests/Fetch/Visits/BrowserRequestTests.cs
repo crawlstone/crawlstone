@@ -142,6 +142,20 @@ public class BrowserRequestTests(BrowserFixture fixture) : BrowserTestBase(fixtu
         closed.Paths.Should().Equal("/robots.txt");
     }
 
+    // Chrome goes there, and .NET calls it no address
+    [Fact]
+    public async Task Given_A_Redirect_To_A_Broken_Address_The_Request_Fails_At_Once()
+    {
+        // Arrange
+        var host = Site.NewHost().Answer("/", SiteAnswers.Redirect("http://a..b/"));
+
+        // Act
+        var load = () => LoadAsync(PageAt(host.Url("/"))).WaitAsync(Timeouts.Render, TimeProvider.System, Ct);
+
+        // Assert
+        await load.Assert.FailsWithAsync(ErrorCode.ConnectionFailed);
+    }
+
     [Fact]
     public async Task Given_A_Redirect_Into_The_Network_The_Address_Is_Refused()
     {
