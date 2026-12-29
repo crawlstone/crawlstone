@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Net;
+using System.Net.Http.Headers;
 using Crawlstone.Engine.Fetch.Politeness;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
@@ -139,7 +141,14 @@ internal sealed class HttpExchange(
         if (response.Content.Headers.ContentLength > limit.Bytes && !limit.CutsOff) throw BodyReader.TooLarge(limit);
 
         await using var stream = await response.Content.ReadAsStreamAsync(cancellationToken);
+        await using var unpacked = Unpacked(stream, response.Content.Headers);
 
-        return await bodies.ReadAsync(stream, limit, cancellationToken);
+        return await bodies.ReadAsync(unpacked, limit, cancellationToken);
     }
+
+    // The handler knows `gzip` alone, while old servers call the same `x-gzip`
+    private static Stream Unpacked(Stream stream, HttpContentHeaders headers) =>
+        "x-gzip".Equals(headers.ContentEncoding.LastOrDefault(), StringComparison.OrdinalIgnoreCase)
+            ? new GZipStream(stream, CompressionMode.Decompress)
+            : stream;
 }

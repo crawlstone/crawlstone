@@ -162,6 +162,7 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
 
     [Theory]
     [InlineData("gzip")]
+    [InlineData("x-gzip")]
     [InlineData("br")]
     [InlineData("zstd")]
     public async Task Given_A_Compressed_Page_It_Is_Unpacked(string encoding)
@@ -179,6 +180,7 @@ public class HttpRungTests(FetchingFixture fixture) : FetchingTestBase(fixture)
 
     [Theory]
     [InlineData("gzip")]
+    [InlineData("x-gzip")]
     [InlineData("br")]
     [InlineData("zstd")]
     public async Task Given_A_Small_Answer_That_Unpacks_Beyond_The_Limit_It_Is_Too_Large(string encoding)
