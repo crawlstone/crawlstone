@@ -14,6 +14,7 @@ namespace Crawlstone.Engine.Jobs.Pages;
 /// <param name="DurationMs">How long the last try took, in milliseconds.</param>
 /// <param name="ErrorCode">The code of <paramref name="Error"/>.</param>
 /// <param name="Error">Why the last try failed or the page was skipped, <c>null</c> otherwise.</param>
+/// <param name="IsFromCache">Whether the result came from the cache.</param>
 public sealed record JobPageRow(
     Guid Id,
     int Ordinal,
@@ -23,5 +24,6 @@ public sealed record JobPageRow(
     FetchRung? Rung,
     long? DurationMs,
     string? ErrorCode,
-    string? Error
+    string? Error,
+    bool IsFromCache = false
 );

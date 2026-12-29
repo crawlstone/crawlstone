@@ -6,6 +6,7 @@ using Crawlstone.Engine.Jobs.Crawls;
 using Crawlstone.Engine.Jobs.Pages;
 using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Results;
 using Marten;
 
@@ -130,6 +131,7 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
             StatusCode = result.StatusCode,
             Title = WithoutNull(result.Metadata.Title),
             Rung = result.Fetch.Rung,
+            IsFromCache = result.Fetch.Cache is CacheStatus.Hit,
             ResultBlob = blob,
             Files = result.FileTokens
         };

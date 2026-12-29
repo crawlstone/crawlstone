@@ -355,7 +355,7 @@ public sealed class JobDetail(
 
     private static JobPageRow RowOf(JobPage page) =>
         new(page.Id, page.Ordinal, page.Url, page.State, page.StatusCode, page.Rung, page.DurationMs, page.ErrorCode,
-            page.Error);
+            page.Error, page.IsFromCache);
 
     private static JobPageContent WithResult(JobPageContent content, ScrapeResult result)
     {

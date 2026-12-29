@@ -11,7 +11,9 @@ using Crawlstone.Engine.Jobs.Projections;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Webhooks;
+using Crawlstone.Engine.Scrape.Cache;
 using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Tests.Jobs.Support;
 using Marten;
 
@@ -210,6 +212,25 @@ public class JobDetailTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         rows.Select(row => row.Id).Should().Equal(pages[0].Id, pages[2].Id);
         rows.Should().OnlyContain(row => row.State == JobPageState.Completed && row.Rung == FetchRung.Http);
+    }
+
+    [Theory]
+    [InlineData(CacheStatus.Hit, true)]
+    [InlineData(CacheStatus.Miss, false)]
+    public async Task Given_A_Page_Its_Row_Tells_Whether_It_Came_From_The_Cache(CacheStatus cache, bool expected)
+    {
+        // Arrange
+        var site = NewSite();
+        var fetch = new FetchInfo(FetchRung.Browser, cache, null, TimeSpan.Zero, []);
+        site.Answer = (request, _) => Task.FromResult(ScriptedSite.PageOf(request.Url) with { Fetch = fetch });
+
+        // Act
+        var id = await EndedBatchAsync(site, 1);
+        var pages = await Detail.ListPagesAsync(id, state: null, after: null, 10, Ct);
+
+        // Assert
+        pages.Pages.Should().ContainSingle();
+        pages.Pages[0].IsFromCache.Should().Be(expected);
     }
 
     [Fact]

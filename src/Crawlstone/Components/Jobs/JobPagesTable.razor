@@ -34,7 +34,7 @@
                 </DataTableColumn>
                 <DataTableColumn TItem="JobPageRow" Title="Fetched" Class="job-page-wide job-page-fetched"
                                  CellClass="job-page-wide">
-                    <Template Context="row">@row.Rung?.Label</Template>
+                    <Template Context="row">@FetchWords.Of(row.Rung, row.IsFromCache)</Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="JobPageRow" Title="Duration" Class="job-page-wide job-page-duration"
                                  CellClass="job-page-wide" Align="DataTableAlign.End">

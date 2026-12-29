@@ -32,7 +32,7 @@ internal static class RequestWords
     public static string CacheOf(string? cache) =>
         cache switch
         {
-            "hit" => "From cache",
+            "hit" => FetchWords.FromCache,
             "miss" => "Not cached",
             "bypass" => "Skipped",
             _ => ""
@@ -42,7 +42,7 @@ internal static class RequestWords
         record.Fetch switch
         {
             // The rung is the one that got it once, not now
-            { Cache: "hit" } => CacheOf("hit"),
+            { Cache: "hit" } => FetchWords.FromCache,
             { Rung: { } rung } => rung.Label,
             _ => ""
         };

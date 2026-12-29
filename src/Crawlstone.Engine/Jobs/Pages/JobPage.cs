@@ -86,6 +86,11 @@ public sealed record JobPage
     public FetchRung? Rung { get; init; }
 
     /// <summary>
+    /// Whether the result came from the cache, so <see cref="Rung"/> tells how it once got there.
+    /// </summary>
+    public bool IsFromCache { get; init; }
+
+    /// <summary>
     /// How long the last try took, in milliseconds.
     /// </summary>
     public long? DurationMs { get; init; }

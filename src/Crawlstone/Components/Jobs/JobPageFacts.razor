@@ -19,10 +19,10 @@
         <dt>Site's answer</dt>
         <dd>HTTP @status</dd>
     }
-    @if (Content.Page.Rung is { } rung)
+    @if (FetchWords.Of(Content.Page.Rung, Content.Page.IsFromCache) is { } fetchedBy)
     {
         <dt>Fetched</dt>
-        <dd>@rung.Label</dd>
+        <dd>@fetchedBy</dd>
     }
     @if (Content.Page.DurationMs is { } duration)
     {

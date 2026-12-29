@@ -1,4 +1,5 @@
 using Crawlstone.Components.Jobs;
+using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Pages;
@@ -69,6 +70,27 @@ public class JobPagesTableTests : ComponentTestBase
                     .Select(button => button.TextContent.Trim()))
                 .Should().Be(offered),
             Timeouts.Render);
+    }
+
+    [Theory]
+    [InlineData(true, "From cache")]
+    [InlineData(false, "Rendered in browser")]
+    public void Given_A_Page_Its_Row_Says_How_It_Was_Got(bool isFromCache, string expected)
+    {
+        // Arrange
+        _jobs.Pages.Add(Waiting with
+        {
+            State = JobPageState.Completed,
+            Rung = FetchRung.Browser,
+            IsFromCache = isFromCache
+        });
+
+        // Act
+        var cut = Render<JobPagesTable>(parameters => parameters.Add(table => table.JobId, JobId));
+        cut.WaitForElement(".job-page-open");
+
+        // Assert
+        cut.Find("td.job-page-wide").TextContent.Trim().Should().Be(expected);
     }
 
     [Fact]
