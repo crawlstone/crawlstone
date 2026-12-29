@@ -31,7 +31,8 @@ public static class PowerPointParser
 
         var metadata = OfficePackage.MetadataOf(document) with
         {
-            PageCount = slides.Count
+            PageCount = slides.Count,
+            PagesRead = Math.Min(slides.Count, maxSlides)
         };
 
         return new ParsedDocument(html.ToString(), metadata, [.. WarningsOf(slides.Count, maxSlides, writer)]);

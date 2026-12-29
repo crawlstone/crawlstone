@@ -78,6 +78,7 @@ public class PowerPointParserTests : UnitTestBase
         parsed.Html.Should().Contain("one");
         parsed.Html.Should().NotContain("two");
         parsed.Metadata.PageCount.Should().Be(2);
+        parsed.Metadata.PagesRead.Should().Be(1);
         parsed.Warnings.Should().Equal("Only the first 1 of 2 slides were read.");
     }
 
