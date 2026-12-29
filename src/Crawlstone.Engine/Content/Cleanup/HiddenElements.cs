@@ -20,7 +20,8 @@ public static partial class HiddenElements
     private static readonly string[] Disclosures = ["tab-", "tabs", "accordion", "collaps", "panel"];
 
     // What Alpine.js runs by itself
-    private static readonly string[] Openers = ["x-init", "x-intersect", "x-effect"];
+    private static readonly string[] Openers =
+        ["x-init", "x-intersect", "x-effect", "@load", "@scroll", "@resize", "x-on:load", "x-on:scroll", "x-on:resize"];
 
     // Read out in the place of what stands beside it
     private static readonly string[] Spoken =
@@ -41,6 +42,7 @@ public static partial class HiddenElements
         var starts = new Dictionary<IElement, string>();
         var prose = new Prose(body, elements, _ => false);
         var links = Descendants.Of(elements.Where(element => element.LocalName == "a"));
+        var openers = Descendants.Of(elements.Where(IsOpener));
         var formulas = FormulasIn(elements, sizes);
         var panels = new Dictionary<IElement, bool>();
         var previous = new Dictionary<IElement, IElement>();
@@ -73,7 +75,12 @@ public static partial class HiddenElements
 
         // Wikipedia hides a formula and shows its picture
         bool IsUnseen(IElement element) =>
-            (IsHidden(element) || IsUnspoken(element)) && !IsListed(element) && !IsAllFormula(element);
+            (IsHidden(element) || IsClosed(element) || IsUnspoken(element))
+            && !IsListed(element)
+            && !IsAllFormula(element);
+
+        bool IsClosed(IElement element) =>
+            IsClosedByAlpine(element) && !IsOpener(element) && !openers.AnyIn(element);
 
         bool IsAllFormula(IElement element) =>
             formulas.TryGetValue(element, out var size) && size == sizes[element];
@@ -146,26 +153,24 @@ public static partial class HiddenElements
 
     private static bool IsHidden(IElement element) =>
         element.HasAttribute("hidden")
-        || HasNoDisplay(element.GetAttribute("style"))
-        || IsClosedByAlpine(element);
+        || HasNoDisplay(element.GetAttribute("style"));
 
     // Only a box with a state of its own, as a notice: a state on an element around it may open an answer, content
     private static bool IsClosedByAlpine(IElement element)
     {
         if (!element.HasAttribute("x-cloak") || element.GetAttribute("x-data") is not { } state) return false;
-        if (element.Attributes.Any(IsOpener)) return false;
-
         var shown = (element.GetAttribute("x-show") ?? "").Trim();
         var named = StateNames()
             .Matches(state)
             .Where(name => name.Groups["name"].Value == shown)
             .ToList();
 
-        return named.Count > 0 && !named.Any(name => name.Groups["open"].Success);
+        return named.Count > 0 && named.All(name => name.Groups["closed"].Success);
     }
 
-    private static bool IsOpener(IAttr attribute) =>
-        Openers.Any(name => attribute.Name.StartsWith(name, StringComparison.Ordinal));
+    private static bool IsOpener(IElement element) =>
+        element.Attributes.Any(attribute =>
+            Openers.Any(name => attribute.Name.StartsWith(name, StringComparison.Ordinal)));
 
     // The other panes of tabbed code and the closed answers of an accordion are content
     private static bool IsShownByAClick(IElement element, Dictionary<IElement, bool> panels) =>
@@ -219,8 +224,19 @@ public static partial class HiddenElements
                 && pair[0].Trim().Equals("display", StringComparison.OrdinalIgnoreCase)
                 && pair[1].Trim().StartsWith("none", StringComparison.OrdinalIgnoreCase));
 
-    // Each name of the state, and whether it starts as something other than false or is set by the state's own code
+    // Each name of the state that starts closed or by the address of the page, and each that its code sets
     [GeneratedRegex(
-        @"(?<![\w$])(?<name>[A-Za-z_$][\w$]*)(?<open>['""]?\s*(:\s*(true\b|!0|[1-9]|\$persist|['""`\[{])|=(?!=)))?")]
+        """
+        (?<![\w$]) (?<name> [A-Za-z_$][\w$]*)
+        (?:
+            ['"]? \s* : \s*
+            (?<closed>
+                (?: false | !1 | 0 | null | undefined | '' | "" ) \s* (?: [,}] | $ )
+                | [^,}]{0,80} \blocation\.search\b
+            )
+            | \s* = (?!=)
+        )
+        """,
+        RegexOptions.IgnorePatternWhitespace)]
     private static partial Regex StateNames();
 }

@@ -12,7 +12,7 @@ public static class Images
         ["placeholder", "blank.", "spacer.", "1x1", "transparent.", "lazyload"];
 
     // The name of the file alone, since a real picture can be "logo-transparent.png"
-    private static readonly string[] StandIns = ["placeholder", "spacer", "lazyload"];
+    private static readonly string[] StandIns = ["spacer", "blank", "1x1", "transparent"];
 
     private static readonly string[] LazySources = ["data-src", "data-lazy-src", "data-original"];
 
@@ -94,13 +94,18 @@ public static class Images
     // Some sites put the placeholder of an image beside it, as an element of its own
     private static bool IsStandIn(IElement image) =>
         string.IsNullOrWhiteSpace(image.GetAttribute("alt"))
-        && StandIns.Any(name => FileNameOf(image).Contains(name, StringComparison.OrdinalIgnoreCase))
+        && IsNameOfStandIn(NameOf(image))
         && (IsPicture(image.NextElementSibling) || IsPicture(image.PreviousElementSibling));
 
-    private static string FileNameOf(IElement image)
+    private static bool IsNameOfStandIn(string name) =>
+        name.Contains("placeholder", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("lazyload", StringComparison.OrdinalIgnoreCase)
+        || StandIns.Contains(name, StringComparer.OrdinalIgnoreCase);
+
+    private static string NameOf(IElement image)
     {
         var path = (image.GetAttribute("src") ?? "").Split('?', '#')[0];
-        return IsData(path) ? "" : path[(path.LastIndexOf('/') + 1)..];
+        return IsData(path) ? "" : path[(path.LastIndexOf('/') + 1)..].Split('.')[0];
     }
 
     private static bool IsPicture(IElement? element) =>

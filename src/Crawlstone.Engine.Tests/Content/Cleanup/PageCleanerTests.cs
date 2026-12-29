@@ -109,7 +109,7 @@ public class PageCleanerTests : UnitTestBase
 
     [Theory]
     [InlineData("{ isOpen: location.search === '?404' }", "isOpen")]
-    [InlineData("{get isEnabled() {return !!this.mediaId;}}", " isEnabled ")]
+    [InlineData("{ from: new URLSearchParams(location.search).get('from') === '404' }", " from ")]
     [InlineData("{ wasOpen: true, open: false }", "open")]
     public void Given_A_Box_Of_Alpine_That_Opens_Itself_It_Is_Removed(string state, string shown)
     {
@@ -132,6 +132,9 @@ public class PageCleanerTests : UnitTestBase
     [InlineData("<div x-data=\"{ on: false }\" x-init=\"on = true\" x-show=\"on\" x-cloak>Prices</div>")]
     [InlineData("<div x-data=\"{ on: false }\" x-intersect.once=\"on = true\" x-show=\"on\" x-cloak>Prices</div>")]
     [InlineData("<div x-data=\"{ on: false, init() { this.on = true } }\" x-show=\"on\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ on: false }\" @load.window=\"on = true\" x-show=\"on\" x-cloak>Prices</div>")]
+    [InlineData("<div x-data=\"{ on: false }\" x-show=\"on\" x-cloak><b x-init=\"on = true\"></b>Prices</div>")]
+    [InlineData("<div x-data=\"{ on: window.innerWidth > 768 }\" x-show=\"on\" x-cloak>Prices</div>")]
     [InlineData("<div x-data=\"{ on: !0 }\" x-show=\"on\" x-cloak>Prices</div>")]
     [InlineData("<div x-data=\"{ tab: 'all' }\" x-show=\"tab\" x-cloak>Prices</div>")]
     [InlineData("<div x-data=\"{ tab: 'all' }\" x-show=\"tab === 'all'\" x-cloak>Prices</div>")]
@@ -218,6 +221,9 @@ public class PageCleanerTests : UnitTestBase
         "<div><img src=\"/placeholder-text-in-forms.png\"></div>")]
     [InlineData("<div><img src=\"/logo-transparent.png\"><img src=\"/real.png\"></div>",
         "<div><img src=\"/logo-transparent.png\"><img src=\"/real.png\"></div>")]
+    [InlineData("<div><img src=\"/blank.gif\"><img src=\"/real.png\"></div>", "<div><img src=\"/real.png\"></div>")]
+    [InlineData("<div><img src=\"/wheel-spacer-20mm.jpg\"><img src=\"/real.png\"></div>",
+        "<div><img src=\"/wheel-spacer-20mm.jpg\"><img src=\"/real.png\"></div>")]
     [InlineData("<div><img src=\"/lazyload/pump.png\"><img src=\"/real.png\"></div>",
         "<div><img src=\"/lazyload/pump.png\"><img src=\"/real.png\"></div>")]
     [InlineData("<div><img src=\"/placeholder.png\" alt=\"Pump\"><img src=\"/real.png\"></div>",
