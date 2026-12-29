@@ -425,6 +425,34 @@ public class CrawlRunTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Reason_That_Ends_The_Crawl_A_Page_To_Be_Tried_Again_Is_Given_Up_Too()
+    {
+        // Arrange
+        var held = new HeldPages(1);
+        var site = NewSite();
+        site.Answer = held.AnswerAsync;
+        var id = await StartAsync(Crawl(site.Url("/")));
+        await held.Arrived.WaitAsync(Ct);
+        var open = await PagesOfAsync(id);
+
+        var timeout = new CrawlstoneError(ErrorCode.Timeout, "The page didn't come to an end.");
+        var outcome = new PageOutcome(Result: null, timeout, TimeSpan.Zero)
+        {
+            Findings = new CrawlFindings { Limit = 10, Failure = "It takes too long." }
+        };
+
+        // Act
+        await Finisher.FinishAsync(id, open[0].Id, outcome, Ct);
+        held.Open();
+        var job = await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        job.Status.Should().Be(JobStatus.Failed);
+        pages[0].State.Should().Be(JobPageState.Cancelled);
+    }
+
+    [Fact]
     public async Task Given_A_Cancel_On_Another_Instance_While_Links_Are_Added_No_Page_Stays_Open()
     {
         // Arrange

@@ -255,8 +255,18 @@ public sealed class JobChange(
                 && (page.State == JobPageState.Pending || page.State == JobPageState.Dispatched))
             .Set(page => page.State, JobPageState.Cancelled);
 
+        foreach (var page in _pages.Values.Where(IsOpen).ToList())
+        {
+            _pages[page.Id] = page with
+            {
+                State = JobPageState.Cancelled
+            };
+        }
+
         Progress = Progress.WithoutOpenPages();
     }
+
+    private static bool IsOpen(JobPage page) => page.State is JobPageState.Pending or JobPageState.Dispatched;
 
     private void Complete()
     {
