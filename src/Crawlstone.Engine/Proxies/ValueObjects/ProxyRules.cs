@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text;
 using Crawlstone.Engine.Infrastructure.Errors;
 using FluentValidation;
@@ -90,6 +91,9 @@ public static class ProxyRules
     private static string HostOf(string host)
     {
         var name = host.Trim().TrimStart('[').TrimEnd(']').ToLowerInvariant();
+
+        // One address has many spellings, and each would count as a proxy of its own
+        if (name.Contains(':') && IPAddress.TryParse(name, out var address)) return address.ToString();
         if (name.All(char.IsAscii)) return name;
 
         try

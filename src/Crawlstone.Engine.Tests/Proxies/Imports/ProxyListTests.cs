@@ -73,6 +73,22 @@ public class ProxyListTests : UnitTestBase
         });
     }
 
+    [Fact]
+    public void Given_An_IPv6_Address_In_Two_Spellings_It_Is_One_Proxy()
+    {
+        // Arrange
+        var list = ProxyList.Parse("[2001:db8:0:0:0:0:0:7]:1080\n[2001:db8::7]:1080");
+
+        // Act
+        var import = ProxyImport.Of(list, new HashSet<string>());
+
+        // Assert
+        import.New.Should().ContainSingle();
+        import.New[0].Proxy.Host.Should().Be("2001:db8::7");
+        import.Problems.Should().ContainSingle();
+        import.Problems[0].Number.Should().Be(2);
+    }
+
     [Theory]
     [InlineData("socks5://proxy.test:1080", ProxyScheme.Socks5, "proxy.test")]
     [InlineData("socks5h://proxy.test:1080", ProxyScheme.Socks5, "proxy.test")]
