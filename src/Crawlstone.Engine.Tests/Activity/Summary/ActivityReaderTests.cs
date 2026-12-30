@@ -59,6 +59,41 @@ public class ActivityReaderTests(ActivityFixture fixture) : ActivityTestBase(fix
     }
 
     [Fact]
+    public async Task Given_Keys_Only_Their_Requests_Are_Counted()
+    {
+        // Arrange
+        var (one, two, other) = (NewId(), NewId(), NewId());
+        await StoreAsync(
+            Failure("timeout", Now) with { KeyId = one, DurationMs = 100 },
+            Failure("timeout", Now) with { KeyId = two, DurationMs = 100 },
+            Failure("blocked", Now) with { KeyId = other, DurationMs = 9000 },
+            Failure("blocked", Now) with { KeyId = null, DurationMs = 9000 });
+
+        // Act
+        var summary = await Reader.GetSummaryAsync([one, two], Ct);
+
+        // Assert
+        summary.Total.Should().Be(2);
+        summary.Median.Should().Be(TimeSpan.FromMilliseconds(100));
+        summary.Failures.Should().Equal(new FailureGroup("timeout", "shop.example", 2));
+    }
+
+    [Fact]
+    public async Task Given_No_Keys_Nothing_Is_Counted()
+    {
+        // Arrange
+        await StoreAsync(Failure("timeout", Now));
+
+        // Act
+        var summary = await Reader.GetSummaryAsync([], Ct);
+
+        // Assert
+        summary.Total.Should().Be(0);
+        summary.Median.Should().BeNull();
+        summary.Failures.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Given_Failures_Around_A_Day_Ago_It_Counts_Those_Their_Link_Opens()
     {
         // Arrange

@@ -11,7 +11,7 @@ namespace Crawlstone.Engine.Activity.Summary;
 // Counted in the database, so a day of 100,000 requests costs a few rows
 internal sealed class ActivityReader(
     IDocumentStore store, IRunningJobs jobs, ProxyCatalog proxies, IRequestLogReader log, TimeProvider time)
-    : IActivityReader
+    : IActivityReader, IKeyActivityReader
 {
     private const int HoursShown = 24;
 
@@ -34,11 +34,15 @@ internal sealed class ActivityReader(
         var now = time.GetUtcNow();
         if (_cached is var (summary, at) && now - at < CacheFor) return summary;
 
-        var fresh = await CountAsync(now, cancellationToken);
+        var fresh = await CountAsync(now, keyIds: null, cancellationToken);
         _cached = new CachedSummary(fresh, now);
 
         return fresh;
     }
+
+    public Task<ActivitySummary> GetSummaryAsync(
+        IReadOnlyCollection<Guid> keyIds, CancellationToken cancellationToken) =>
+        CountAsync(time.GetUtcNow(), keyIds, cancellationToken);
 
     public Task<IReadOnlyList<RunningJob>> ListRunningJobsAsync(CancellationToken cancellationToken) =>
         jobs.ListAsync(JobsShown, cancellationToken);
@@ -81,36 +85,38 @@ internal sealed class ActivityReader(
             && recent.Records.All(record => record.ErrorCode == unavailable);
     }
 
-    private async Task<ActivitySummary> CountAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<ActivitySummary> CountAsync(
+        DateTimeOffset now, IReadOnlyCollection<Guid>? keyIds, CancellationToken cancellationToken)
     {
         await store.Storage.Database.EnsureStorageExistsAsync(typeof(RequestRecord), cancellationToken);
 
         // The last 24 hours to the minute, as their links open them: the first hour of the chart is a part, as the last
         var from = now.AddHours(-HoursShown);
         var first = new DateTimeOffset(from.Year, from.Month, from.Day, from.Hour, 0, 0, TimeSpan.Zero);
+        var counted = new Counted(from, keyIds);
         await using var session = store.QuerySession();
 
-        var counts = await CountByHourAsync(session, from, cancellationToken);
+        var counts = await CountByHourAsync(session, counted, cancellationToken);
         var hours = Enumerable
             .Range(0, HoursShown + 1)
             .Select(index => HourOf(first.AddHours(index), counts))
             .ToList();
-        var median = await MedianAsync(session, from, cancellationToken);
-        var failures = await FailuresAsync(session, from, cancellationToken);
+        var median = await MedianAsync(session, counted, cancellationToken);
+        var failures = await FailuresAsync(session, counted, cancellationToken);
 
         return new ActivitySummary(hours, median, failures);
     }
 
     private async Task<Dictionary<(DateTimeOffset, RequestOutcome), int>> CountByHourAsync(
-        IQuerySession session, DateTimeOffset from, CancellationToken cancellationToken)
+        IQuerySession session, Counted counted, CancellationToken cancellationToken)
     {
         var sql = $"""
             select date_trunc('hour', {Start}, 'UTC'), (data ->> 'Outcome')::int, count(*)::int
-            from {Table} where {Start} >= $1 group by 1, 2
+            from {Table} where {Matches(counted)} group by 1, 2
             """;
 
         var counts = new Dictionary<(DateTimeOffset, RequestOutcome), int>();
-        await using var command = Command(sql, from);
+        await using var command = Command(sql, counted);
         await using var reader = await session.ExecuteReaderAsync(command, cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))
@@ -123,14 +129,14 @@ internal sealed class ActivityReader(
     }
 
     private async Task<TimeSpan?> MedianAsync(
-        IQuerySession session, DateTimeOffset from, CancellationToken cancellationToken)
+        IQuerySession session, Counted counted, CancellationToken cancellationToken)
     {
         var sql = $"""
             select percentile_cont(0.5) within group (order by (data ->> 'DurationMs')::bigint)
-            from {Table} where {Start} >= $1
+            from {Table} where {Matches(counted)}
             """;
 
-        await using var command = Command(sql, from);
+        await using var command = Command(sql, counted);
         await using var reader = await session.ExecuteReaderAsync(command, cancellationToken);
         var found = await reader.ReadAsync(cancellationToken) && !await reader.IsDBNullAsync(0, cancellationToken);
 
@@ -140,16 +146,16 @@ internal sealed class ActivityReader(
     }
 
     private async Task<IReadOnlyList<FailureGroup>> FailuresAsync(
-        IQuerySession session, DateTimeOffset from, CancellationToken cancellationToken)
+        IQuerySession session, Counted counted, CancellationToken cancellationToken)
     {
         var sql = $"""
             select data ->> 'ErrorCode', data ->> 'Host', count(*)::int
-            from {Table} where {Start} >= $1 and (data ->> 'Outcome')::int = {(int)RequestOutcome.Failed}
+            from {Table} where {Matches(counted)} and (data ->> 'Outcome')::int = {(int)RequestOutcome.Failed}
             group by 1, 2 order by 3 desc, 1, 2 limit {FailuresShown}
             """;
 
         List<FailureGroup> groups = [];
-        await using var command = Command(sql, from);
+        await using var command = Command(sql, counted);
         await using var reader = await session.ExecuteReaderAsync(command, cancellationToken);
 
         while (await reader.ReadAsync(cancellationToken))
@@ -167,10 +173,16 @@ internal sealed class ActivityReader(
     // The expression the index on the start is made of
     private string Start => $"{store.Options.DatabaseSchemaName}.mt_immutable_timestamptz(data ->> 'At')";
 
-    private static NpgsqlCommand Command(string sql, DateTimeOffset from)
+    private string Matches(Counted counted) =>
+        counted.KeyIds is null
+            ? $"{Start} >= $1"
+            : $"{Start} >= $1 and (data ->> 'KeyId')::uuid = any($2)";
+
+    private static NpgsqlCommand Command(string sql, Counted counted)
     {
         var command = new NpgsqlCommand(sql);
-        command.Parameters.Add(new() { Value = from });
+        command.Parameters.Add(new() { Value = counted.From });
+        if (counted.KeyIds is { } keyIds) command.Parameters.Add(new() { Value = keyIds.ToArray() });
 
         return command;
     }
@@ -182,6 +194,9 @@ internal sealed class ActivityReader(
             counts.GetValueOrDefault((start, RequestOutcome.Succeeded)),
             counts.GetValueOrDefault((start, RequestOutcome.Failed)),
             counts.GetValueOrDefault((start, RequestOutcome.Cancelled)));
+
+    // Without keys the requests of everybody
+    private sealed record Counted(DateTimeOffset From, IReadOnlyCollection<Guid>? KeyIds);
 
     private sealed record CachedSummary(ActivitySummary Summary, DateTimeOffset At);
 }
