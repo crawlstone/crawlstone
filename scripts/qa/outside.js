@@ -1,5 +1,5 @@
-// Clicks outside each popup and dialog of the gallery, with and without the browser's own closedby, and checks that
-// every control answers the pointer in both themes, against a running Crawlstone.
+// Clicks outside each popup and dialog, and checks that every control answers the pointer in both themes, against a
+// running Crawlstone.
 //   NODE_PATH=$(npm root -g) node scripts/qa/outside.js [baseUrl]
 const { chromium } = require("playwright");
 
@@ -11,29 +11,15 @@ function expect(name, ok, seen) {
     console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : `: ${seen}`}`);
 }
 
-async function open(browser, theme, withoutClosedBy) {
+async function open(browser, theme) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
-    if (withoutClosedBy) {
-        await page.addInitScript(() => {
-            delete HTMLDialogElement.prototype.closedBy;
-            const set = Element.prototype.setAttribute;
-            // The browser never sees the attribute it knows; the module's own check still does
-            const get = Element.prototype.getAttribute;
-            Element.prototype.setAttribute = function (name, value) {
-                set.call(this, name === "closedby" ? "data-closedby" : name, value);
-            };
-            Element.prototype.getAttribute = function (name) {
-                return get.call(this, name === "closedby" ? "data-closedby" : name);
-            };
-        });
-    }
     await page.goto(`${base}/dev/ui`);
     await page.waitForLoadState("networkidle");
     await page.waitForTimeout(800);
     return page;
 }
 
-async function dismissals(page, name) {
+async function dismissals(page) {
     const outside = () => page.mouse.click(5, 450);
     const dialog = page.getByRole("dialog", { name: "Revoke this key?" });
     const press = label => page.getByRole("button", { name: label, exact: true }).click();
@@ -46,22 +32,33 @@ async function dismissals(page, name) {
             await page.waitForTimeout(400);
             await modal.getByRole("heading").click();
             await page.waitForTimeout(200);
-            expect(`${name}: ${label}, a click inside keeps it, ${time} time`, await modal.isVisible(), "closed");
+            expect(`${label}, a click inside keeps it, ${time} time`, await modal.isVisible(), "closed");
             await outside();
             await page.waitForTimeout(500);
-            expect(`${name}: ${label}, a click outside closes it, ${time} time`, !await modal.isVisible(), "open");
+            expect(`${label}, a click outside closes it, ${time} time`, !await modal.isVisible(), "open");
         }
     }
 
     await press("Open dialog");
     await page.waitForTimeout(400);
+    await dialog.getByRole("combobox").click();
+    await page.getByRole("option", { name: "Leaked" }).waitFor();
+    await outside();
+    await page.waitForTimeout(400);
+    expect("a click outside an open list closes the list alone", await dialog.isVisible()
+        && !await page.getByRole("option", { name: "Leaked" }).isVisible(), "not so");
+    await dialog.evaluate(element => element.dataset.dismissible = "false");
+    await outside();
+    await page.waitForTimeout(400);
+    expect("a click outside keeps a dialog whose action runs", await dialog.isVisible(), "closed");
+    await dialog.evaluate(element => delete element.dataset.dismissible);
     const box = await dialog.getByRole("heading").boundingBox();
     await page.mouse.move(box.x + 10, box.y + 10);
     await page.mouse.down();
     await page.mouse.move(5, 450, { steps: 5 });
     await page.mouse.up();
     await page.waitForTimeout(300);
-    expect(`${name}: a drag from inside to outside keeps the dialog`, await dialog.isVisible(), "closed");
+    expect(`a drag from inside to outside keeps the dialog`, await dialog.isVisible(), "closed");
     await outside();
     await page.waitForTimeout(400);
 
@@ -71,8 +68,30 @@ async function dismissals(page, name) {
         await shown.waitFor();
         await outside();
         await page.waitForTimeout(400);
-        expect(`${name}: ${label}, a click outside closes it`, await shown.count() === 0, "open");
+        expect(`${label}, a click outside closes it`, await shown.count() === 0, "open");
     }
+}
+
+// What was typed stays through a click outside, and an emptied sheet that opens again closes as before
+async function typed(page) {
+    await page.goto(`${base}/proxies`);
+    await page.waitForTimeout(1500);
+    const add = page.getByRole("button", { name: "Add proxy" }).first();
+    const sheet = page.getByRole("dialog", { name: "Add proxy" });
+    await add.click();
+    await page.waitForTimeout(400);
+    await sheet.getByRole("textbox").first().fill("mine");
+    await page.mouse.click(300, 450);
+    await page.waitForTimeout(400);
+    expect("a click outside keeps what was typed", await sheet.isVisible(), "closed");
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(400);
+    expect("Escape still closes it", !await sheet.isVisible(), "open");
+    await add.click();
+    await page.waitForTimeout(400);
+    await page.mouse.click(300, 450);
+    await page.waitForTimeout(400);
+    expect("opened again with nothing typed, a click outside closes it", !await sheet.isVisible(), "open");
 }
 
 const lookOf = element => {
@@ -127,14 +146,13 @@ async function highlight(page, theme) {
 async function run() {
     const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/opt/pw-browsers/chromium" });
 
-    for (const withoutClosedBy of [false, true]) {
-        const page = await open(browser, "dark", withoutClosedBy);
-        await dismissals(page, withoutClosedBy ? "without closedby" : "native");
-        await page.close();
-    }
+    const clicked = await open(browser, "dark");
+    await dismissals(clicked);
+    await typed(clicked);
+    await clicked.close();
 
     for (const theme of ["light", "dark"]) {
-        const page = await open(browser, theme, false);
+        const page = await open(browser, theme);
         await hovers(page, theme);
         await highlight(page, theme);
         await page.close();

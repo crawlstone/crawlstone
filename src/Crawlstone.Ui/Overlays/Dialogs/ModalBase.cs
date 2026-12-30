@@ -9,7 +9,7 @@ namespace Crawlstone.Ui.Overlays.Dialogs;
 /// <summary>
 /// Base of <see cref="Dialog"/> and <see cref="Sheet"/>: a modal <c>dialog</c>, open while <see cref="Open"/> is true.
 /// Escape, a click outside and the close button close it, which raises <see cref="OpenChanged"/>.
-/// Focus then returns to the opener.
+/// Focus then returns to the opener. A click outside leaves a dialog open once something was typed in it.
 /// </summary>
 public abstract class ModalBase : UiComponentBase, IAsyncDisposable
 {

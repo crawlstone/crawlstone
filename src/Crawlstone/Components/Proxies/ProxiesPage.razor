@@ -145,11 +145,11 @@
 <ProxyImporter Open="_importOpen" OnClose="CloseImport" OnImported="ReloadAsync" />
 
 <Dialog Title="@($"Remove {_removing?.Proxy.Name}?")" Open="_removing is not null" OpenChanged="OnRemoveChanged"
-        Description="Crawlstone stops using this proxy and forgets its password and its health. You can't undo this.">
+        Description="Crawlstone stops using this proxy and forgets its password and its health. You can't undo this."
+        Dismissible="!IsRemoving">
     <Footer>
         <Button Variant="ButtonVariant.Outline" OnClick="() => _removing = null">Cancel</Button>
-        <Button Variant="ButtonVariant.Destructive" Loading="_removing is not null && _beingRemoved.Contains(_removing.Proxy.Id)"
-                OnClick="RemoveAsync">Remove proxy</Button>
+        <Button Variant="ButtonVariant.Destructive" Loading="IsRemoving" OnClick="RemoveAsync">Remove proxy</Button>
     </Footer>
 </Dialog>
 
@@ -165,6 +165,8 @@
 
     // Each on its own, so another proxy can be removed meanwhile
     private readonly HashSet<Guid> _beingRemoved = [];
+
+    private bool IsRemoving => _removing is { } state && _beingRemoved.Contains(state.Proxy.Id);
 
     private LiveRefresh _live = null!;
 

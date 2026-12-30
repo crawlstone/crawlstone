@@ -9,7 +9,7 @@
         aria-labelledby="@TitleId"
         aria-describedby="@DescribedBy"
         data-dismissible="@DismissibleValue"
-        closedby="@ClosedBy"
+        data-outside="@(ClosesOutside ? null : "keep")"
         @oncancel="DismissAsync"
         @onclose="OnCloseEventAsync">
     @if (IsRendered)

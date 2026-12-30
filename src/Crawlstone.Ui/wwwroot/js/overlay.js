@@ -22,8 +22,11 @@ const openedOnArrows = new WeakSet();
 // The dialogs whose cancel event this module watches, so Escape leaves one that holds it open
 const escapeHeld = new WeakSet();
 
-// The dialogs this module closes on a click outside, in a browser that doesn't know closedby
+// The dialogs this module closes on a click outside
 const closedOnOutsideClick = new WeakSet();
+
+// The dialogs somebody typed in since they opened
+const typedIn = new WeakSet();
 
 // A modal dialog: top layer, inert page behind it, Escape closes it and focus returns to the opener. The browser
 // focuses an autofocus element or the first focusable one, which may be a scroll container: focus moves on to a control
@@ -31,7 +34,7 @@ export function showModal(dialog) {
     if (!dialog || dialog.open) return;
 
     holdEscapeWhileNotDismissible(dialog);
-    if (!("closedBy" in HTMLDialogElement.prototype)) closeOnOutsideClick(dialog);
+    closeOnOutsideClick(dialog);
     dialog.showModal();
     if (!isOnControl(dialog)) firstControlIn(dialog)?.focus();
 }
@@ -127,20 +130,33 @@ function holdEscapeWhileNotDismissible(dialog) {
     });
 }
 
-// What closedby="any" does natively, for Safari before 27.3: a press that begins and ends on the backdrop asks the
-// dialog to close as Escape does. Selecting text from the inside to the outside closes nothing
+// A press that begins and ends on the backdrop asks the dialog to close as Escape does. It closes nothing while an
+// action runs or once something was typed, which closedby="any" would lose, and with a list or menu open inside it
+// closes that alone. A palette has closedby and loses nothing, so this is only for a browser that doesn't know it
 function closeOnOutsideClick(dialog) {
+    const light = dialog.getAttribute("closedby") === "any";
+    if (light && "closedBy" in HTMLDialogElement.prototype) return;
+
+    typedIn.delete(dialog);
     if (closedOnOutsideClick.has(dialog)) return;
     closedOnOutsideClick.add(dialog);
 
-    let beganOutside = false;
-    dialog.addEventListener("pointerdown", event => beganOutside = isOnBackdrop(dialog, event));
+    let began = false;
+    dialog.addEventListener("input", () => typedIn.add(dialog));
+    dialog.addEventListener("pointerdown", event => began = isOnBackdrop(dialog, event) && !hasOpenPopup(dialog));
     dialog.addEventListener("click", event => {
-        if (!beganOutside || !isOnBackdrop(dialog, event) || dialog.getAttribute("closedby") !== "any") return;
+        const held = dialog.dataset.dismissible === "false" || dialog.dataset.outside === "keep"
+            || (!light && typedIn.has(dialog));
+        if (!began || held || !dialog.open || !isOnBackdrop(dialog, event)) return;
 
-        beganOutside = false;
+        began = false;
         if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
     });
+}
+
+// Toasts stand in a popover too, which a click elsewhere leaves alone
+function hasOpenPopup(dialog) {
+    return dialog.querySelector(":popover-open:not([role='region'])") !== null;
 }
 
 function isOnBackdrop(dialog, event) {
@@ -161,7 +177,7 @@ export function dismissTooltipsOnEscape() {
     document.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
 
-        for (const tooltip of document.querySelectorAll(".tooltip:hover")) {
+        for (const tooltip of document.querySelectorAll(":is(.tooltip, .chart-tooltip):hover")) {
             tooltip.setAttribute("data-escaped", "true");
             tooltip.addEventListener("pointerleave", () => tooltip.removeAttribute("data-escaped"), { once: true });
         }

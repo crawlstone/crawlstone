@@ -30,7 +30,7 @@
     color: var(--primary-foreground);
 }
 
-.textarea:hover:not(:disabled) {
+.textarea:hover:not(:disabled, :focus-visible) {
     border-color: var(--muted-foreground);
 }
 

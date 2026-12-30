@@ -28,7 +28,7 @@
     color: var(--muted-foreground);
 }
 
-.combobox-input:hover:not(:disabled) {
+.combobox-input:hover:not(:disabled, :focus-visible) {
     border-color: var(--muted-foreground);
 }
 

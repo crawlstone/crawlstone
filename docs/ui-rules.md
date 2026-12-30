@@ -58,8 +58,8 @@ They hold for every page and component.
 - A side panel shows detail without losing the list. Deep work gets a page.
 - Destructive or costly actions ask first and name the exact effect. The button stays neutral; red is only on its icon
   or border.
-- Whatever can be pressed changes under the pointer. A click outside closes what floats, unless its action runs or it
-  holds a secret not stored yet.
+- Whatever can be pressed changes under the pointer. A click outside closes what floats, unless its action runs,
+  something was typed in it or it holds a secret not stored yet.
 - A chart shows its numbers in a `ChartTooltip` at once, never in a `title`.
 - Show pending state inline. Be optimistic only where a rollback is clear.
 - Ctrl+K opens the command palette, `?` the shortcuts.

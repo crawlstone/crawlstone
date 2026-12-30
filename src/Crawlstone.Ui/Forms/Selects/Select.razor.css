@@ -32,7 +32,7 @@
     transition-timing-function: var(--ease-standard);
 }
 
-.select-control:hover:not(:disabled) {
+.select-control:hover:not(:disabled, :focus-visible) {
     border-color: var(--muted-foreground);
     background: color-mix(in oklab, var(--foreground) 5%, var(--card));
 }

@@ -45,6 +45,11 @@
     display: grid;
 }
 
+/* Escape hid it, see overlay.js */
+.chart-tooltip[data-escaped] > .chart-tooltip-content {
+    display: none;
+}
+
 .chart-tooltip-title {
     padding-block-end: var(--space-1);
     font-weight: var(--font-semibold);

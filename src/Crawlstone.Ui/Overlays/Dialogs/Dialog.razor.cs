@@ -33,6 +33,12 @@ public partial class Dialog() : ModalBase("dialog")
     [Parameter]
     public EventCallback OnDismiss { get; set; }
 
+    /// <summary>
+    /// Whether a click outside closes it; <c>false</c> where a stray click would lose more than what was typed.
+    /// </summary>
+    [Parameter]
+    public bool ClosesOutside { get; set; } = true;
+
     private bool AsksFirst => Dismissible && OnDismiss.HasDelegate;
 
     // Read by overlay.js at Escape: "false" holds it, "ask" holds it for OnDismiss
@@ -43,12 +49,6 @@ public partial class Dialog() : ModalBase("dialog")
             (true, true) => "ask",
             _ => null
         };
-
-    // A click outside asks as Escape does, through the cancel event; while the action runs it does nothing
-    private string ClosedBy =>
-        Dismissible
-            ? "any"
-            : "closerequest";
 
     // The browser closes the dialog itself unless the page asks first
     private string? CloseCommand =>
