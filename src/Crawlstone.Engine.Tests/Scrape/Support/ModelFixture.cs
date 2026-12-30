@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Extraction.Models;
 using Crawlstone.Engine.Fetch.Addresses;
 using Crawlstone.Engine.Fetch.Chrome;
@@ -51,6 +52,8 @@ public sealed class ModelFixture(PostgresServer server) : FixtureBase(server)
         {
             Logs.Register(services);
             services.AddSingleton<IChatClientFactory>(new RoutingFactory(FindModel));
+            services.AddSingleton<ScriptedOwners>();
+            services.AddSingleton<IModelSettings>(provider => provider.GetRequiredService<ScriptedOwners>());
         });
     }
 
