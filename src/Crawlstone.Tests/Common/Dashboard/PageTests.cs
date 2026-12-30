@@ -36,7 +36,6 @@ public class PageTests(AppFixture fixture) : TestBase(fixture)
         });
     }
 
-    // A board's rule for a control of the design system weighs the same as the control's own, so the later one wins
     [Fact]
     public async Task Given_The_Styles_Those_Of_The_Boards_Follow_The_Design_System()
     {
@@ -45,7 +44,8 @@ public class PageTests(AppFixture fixture) : TestBase(fixture)
 
         // Assert
         var styles = await result.ReadAsTextAsync();
-        styles.Should().MatchRegex(@"(?s)Crawlstone\.Ui\.\w+\.bundle.*Crawlstone\.Dashboard\.\w+\.bundle");
+        styles.Should().MatchRegex(
+            @"(?s)Crawlstone\.Ui\.\w+\.bundle.*Crawlstone\.Dashboard\.\w+\.bundle", "of two equal rules the later wins");
     }
 
     [Fact]

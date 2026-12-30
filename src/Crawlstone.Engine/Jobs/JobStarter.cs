@@ -27,8 +27,8 @@ namespace Crawlstone.Engine.Jobs;
 /// A refusal is a <c>CrawlstoneException</c>.
 /// </summary>
 public sealed class JobStarter(
-    JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, IPageExtractors extractors, RequestLog log, Ids ids,
-    TimeProvider time, IValidator<CrawlRequest> crawlRules, IValidator<BatchRequest> batchRules,
+    JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, IPageExtractors extractors, RequestLog log,
+    Ids ids, TimeProvider time, IValidator<CrawlRequest> crawlRules, IValidator<BatchRequest> batchRules,
     IEnumerable<IJobGate> gates)
     : ICrawlStarter
 {
