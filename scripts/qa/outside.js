@@ -29,7 +29,7 @@ async function dismissals(page) {
         for (const time of ["first", "second"]) {
             await press(label);
             await modal.waitFor();
-            await page.waitForTimeout(400);
+            await page.waitForTimeout(600);
             await modal.getByRole("heading").click();
             await page.waitForTimeout(200);
             expect(`${label}, a click inside keeps it, ${time} time`, await modal.isVisible(), "closed");
@@ -39,8 +39,9 @@ async function dismissals(page) {
         }
     }
 
-    await press("Open dialog");
-    await page.waitForTimeout(400);
+    await page.getByRole("button", { name: "Open dialog", exact: true }).dblclick({ delay: 60 });
+    await page.waitForTimeout(700);
+    expect("a double click on its opener leaves the dialog open", await dialog.isVisible(), "closed");
     await dialog.getByRole("combobox").click();
     await page.getByRole("option", { name: "Leaked" }).waitFor();
     await outside();
@@ -79,7 +80,7 @@ async function typed(page) {
     const add = page.getByRole("button", { name: "Add proxy" }).first();
     const sheet = page.getByRole("dialog", { name: "Add proxy" });
     await add.click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(700);
     await sheet.getByRole("textbox").first().fill("mine");
     await page.mouse.click(300, 450);
     await page.waitForTimeout(400);
@@ -88,7 +89,7 @@ async function typed(page) {
     await page.waitForTimeout(400);
     expect("Escape still closes it", !await sheet.isVisible(), "open");
     await add.click();
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(700);
     await page.mouse.click(300, 450);
     await page.waitForTimeout(400);
     expect("opened again with nothing typed, a click outside closes it", !await sheet.isVisible(), "open");

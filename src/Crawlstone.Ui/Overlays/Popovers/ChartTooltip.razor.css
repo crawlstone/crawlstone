@@ -29,7 +29,7 @@
     width: max-content;
     min-width: var(--menu-min-width);
     max-width: var(--tooltip-max-width);
-    margin-block: var(--space-2);
+    margin: var(--space-2);
     padding: var(--space-3);
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius-md);

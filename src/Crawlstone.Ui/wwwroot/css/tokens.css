@@ -72,6 +72,10 @@
     --secondary-hover: color-mix(in oklab, var(--secondary) 80%, var(--background));
     /* Under the pointer or the arrows: a veil, so it shows on a page, a card, a menu and a hovered row alike */
     --accent: color-mix(in oklab, var(--foreground) 10%, transparent);
+    /* A row under the pointer, light enough that a tag's text on it keeps 4.5:1 */
+    --row-hover: light-dark(
+        color-mix(in oklab, var(--stone-950) 4%, transparent),
+        color-mix(in oklab, var(--stone-100) 7%, transparent));
     --accent-foreground: var(--foreground);
     /* Muted text keeps 4.5:1 on every surface, --muted, --accent and --sidebar-accent included */
     --muted: light-dark(var(--stone-100), var(--stone-800));
