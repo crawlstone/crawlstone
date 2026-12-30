@@ -83,7 +83,7 @@
 /* In the wide column a failure takes one line, with its site between the reason and the count */
 @media (min-width: 40rem) {
     .activity-failures[data-wide] li {
-        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) max-content;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) calc(var(--space-12) * 2);
         padding-block: var(--space-2);
     }
 
