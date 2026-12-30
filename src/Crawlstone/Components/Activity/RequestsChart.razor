@@ -10,11 +10,13 @@
         <div class="chart-bars" aria-hidden="true">
             @foreach (var hour in Hours)
             {
-                <div class="chart-bar" title="@TitleOf(hour)">
-                    <span class="chart-failed" style="height: @HeightOf(hour.Failed)"></span>
-                    <span class="chart-cancelled" style="height: @HeightOf(hour.Cancelled)"></span>
-                    <span class="chart-succeeded" style="height: @HeightOf(hour.Succeeded)"></span>
-                </div>
+                <ChartTooltip Title="@NameOf(hour)" Rows="RowsOf(hour)">
+                    <div class="chart-bar">
+                        <span class="chart-failed" style="height: @HeightOf(hour.Failed)"></span>
+                        <span class="chart-cancelled" style="height: @HeightOf(hour.Cancelled)"></span>
+                        <span class="chart-succeeded" style="height: @HeightOf(hour.Succeeded)"></span>
+                    </div>
+                </ChartTooltip>
             }
         </div>
         <div class="chart-times" aria-hidden="true">
@@ -73,6 +75,10 @@
             ? $"{Local(hour.Start)}, part of the hour"
             : Local(hour.Start);
 
-    private string TitleOf(HourCount hour) =>
-        $"{NameOf(hour)}: {hour.Succeeded} succeeded, {hour.Failed} failed, {hour.Cancelled} cancelled";
+    private static IReadOnlyList<ChartTooltipRow> RowsOf(HourCount hour) =>
+    [
+        new("Succeeded", hour.Succeeded.ToString("N0", CultureInfo.CurrentCulture), Tone.Success),
+        new("Failed", hour.Failed.ToString("N0", CultureInfo.CurrentCulture), Tone.Danger),
+        new("Cancelled", hour.Cancelled.ToString("N0", CultureInfo.CurrentCulture))
+    ];
 }

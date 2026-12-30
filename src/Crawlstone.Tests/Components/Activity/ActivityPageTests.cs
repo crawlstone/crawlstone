@@ -25,6 +25,7 @@ public class ActivityPageTests : ActivityPageTestBase
         cut.Find(".activity-sentence").TextContent
             .Should().Be("100 requests in the last 24 hours, 3 % failed, median 1.2 s.");
         cut.FindAll(".chart-bar").Should().HaveCount(1);
+        cut.FindAll(".chart-tooltip-value").Select(value => value.TextContent).Should().Equal("97", "3", "0");
         cut.FindAll(".chart-table tbody tr").Should().HaveCount(1);
     }
 
