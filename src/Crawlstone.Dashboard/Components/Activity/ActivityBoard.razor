@@ -185,7 +185,7 @@ else
         }
         else
         {
-            <ul class="activity-list activity-failures">
+            <ul class="activity-list activity-failures" data-wide="@(Aside is not null)">
                 @foreach (var group in _summary.Failures)
                 {
                     <li>

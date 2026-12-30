@@ -80,6 +80,23 @@
     padding-block: var(--space-2);
 }
 
+/* In the wide column a failure takes one line, with its site between the reason and the count */
+@media (min-width: 40rem) {
+    .activity-failures[data-wide] li {
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) max-content;
+        padding-block: var(--space-2);
+    }
+
+    .activity-failures[data-wide] .activity-host {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .activity-failures[data-wide] .activity-aside {
+        grid-column: 3;
+    }
+}
+
 .activity-job {
     display: flex;
     flex-wrap: wrap;
