@@ -37,7 +37,7 @@
 }
 
 .key-table tbody tr:hover {
-    background: color-mix(in oklab, var(--muted) 50%, transparent);
+    background: var(--row-hover);
 }
 
 .key-table tbody th {

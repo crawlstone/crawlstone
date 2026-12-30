@@ -78,6 +78,7 @@
 }
 
 .tabs-trigger[aria-selected="false"]:hover:not(:disabled) {
+    background: var(--accent);
     color: var(--foreground);
 }
 

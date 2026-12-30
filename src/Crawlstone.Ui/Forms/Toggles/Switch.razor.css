@@ -26,8 +26,16 @@
     transition: background-color var(--duration-fast) var(--ease-standard);
 }
 
+.switch:hover > .switch-control:not(:disabled) {
+    background: var(--muted-foreground);
+}
+
 .switch-control[aria-checked="true"] {
     background: var(--primary);
+}
+
+.switch:hover > .switch-control[aria-checked="true"]:not(:disabled) {
+    background: var(--primary-hover);
 }
 
 .switch-control[aria-invalid="true"] {
@@ -53,6 +61,7 @@
 }
 
 .switch-label {
+    cursor: pointer;
     font-weight: var(--font-medium);
 }
 

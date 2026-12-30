@@ -124,6 +124,21 @@ public class DialogTests : OverlaysTestBase
         // Assert
         cut.Find("button.dialog-close").HasAttribute("disabled").Should().BeFalse();
         cut.Find("dialog").HasAttribute("data-dismissible").Should().BeFalse();
+        cut.Find("dialog").HasAttribute("data-outside").Should().BeFalse();
+    }
+
+    [Fact]
+    public void Given_Not_Closing_Outside_Its_Markup_Holds_The_Click_And_Its_Close_Button_Stays_Enabled()
+    {
+        // Act
+        var cut = Render<Dialog>(parameters => parameters
+            .Add(dialog => dialog.Title, Overlays.Dialog.Title)
+            .Add(dialog => dialog.Open, true)
+            .Add(dialog => dialog.ClosesOutside, false));
+
+        // Assert
+        cut.Find("dialog").GetAttribute("data-outside").Should().Be("keep");
+        cut.Find("button.dialog-close").HasAttribute("disabled").Should().BeFalse();
     }
 
     [Fact]

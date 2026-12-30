@@ -1,0 +1,102 @@
+/* The columns of a chart share its width; the whole height answers the pointer, not only the drawn part */
+.chart-tooltip {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    border-radius: var(--radius-xs);
+}
+
+/* Reaches over half the gap to each neighbor, so the card doesn't flicker on the way from column to column */
+.chart-tooltip::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc(var(--space-1) / -2);
+}
+
+.chart-tooltip:hover {
+    background: var(--accent);
+}
+
+/* No delay and no fade: it follows the pointer along the chart */
+.chart-tooltip-content {
+    position: fixed;
+    z-index: var(--z-overlay);
+    position-area: block-start;
+    position-try-fallbacks: flip-block;
+    display: none;
+    gap: var(--space-1);
+    width: max-content;
+    min-width: var(--menu-min-width);
+    max-width: var(--tooltip-max-width);
+    margin: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    box-shadow: var(--shadow-lg);
+    font-size: var(--text-sm);
+    line-height: var(--leading-sm);
+    pointer-events: none;
+}
+
+.chart-tooltip:hover > .chart-tooltip-content {
+    display: grid;
+}
+
+/* Escape hid it, see overlay.js */
+.chart-tooltip[data-escaped] > .chart-tooltip-content {
+    display: none;
+}
+
+.chart-tooltip-title {
+    padding-block-end: var(--space-1);
+    font-weight: var(--font-semibold);
+}
+
+.chart-tooltip-row {
+    --chart-tooltip-mark: var(--muted-foreground);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+/* A mark as square as the chart's cells */
+.chart-tooltip-row::before {
+    content: "";
+    flex-shrink: 0;
+    width: var(--dot-size);
+    height: var(--dot-size);
+    background: var(--chart-tooltip-mark);
+}
+
+.chart-tooltip-row[data-tone="info"] {
+    --chart-tooltip-mark: var(--info);
+}
+
+.chart-tooltip-row[data-tone="success"] {
+    --chart-tooltip-mark: var(--success);
+}
+
+.chart-tooltip-row[data-tone="warning"] {
+    --chart-tooltip-mark: var(--warning);
+}
+
+.chart-tooltip-row[data-tone="danger"] {
+    --chart-tooltip-mark: var(--destructive);
+}
+
+.chart-tooltip-row[data-tone="signal"] {
+    --chart-tooltip-mark: var(--signal);
+}
+
+.chart-tooltip-label {
+    flex: 1;
+    color: var(--muted-foreground);
+}
+
+.chart-tooltip-value {
+    font-weight: var(--font-medium);
+    font-variant-numeric: tabular-nums;
+}

@@ -14,3 +14,8 @@
     box-shadow: var(--shadow-md);
     pointer-events: auto;
 }
+
+/* Rows pass under it, so its hover stays opaque */
+.new-rows[data-floating] ::deep .button:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--foreground) 10%, var(--popover));
+}

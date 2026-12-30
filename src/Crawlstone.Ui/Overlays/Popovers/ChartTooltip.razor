@@ -1,0 +1,13 @@
+<div @attributes="AdditionalAttributes" class="@ClassNames("chart-tooltip")" style="@AnchorStyle">
+    @ChildContent
+    <div class="chart-tooltip-content" style="@PositionStyle">
+        <p class="chart-tooltip-title">@Title</p>
+        @foreach (var row in Rows)
+        {
+            <p class="chart-tooltip-row" data-tone="@row.Tone.DataValue">
+                <span class="chart-tooltip-label">@row.Label</span>
+                <span class="chart-tooltip-value">@row.Value</span>
+            </p>
+        }
+    </div>
+</div>

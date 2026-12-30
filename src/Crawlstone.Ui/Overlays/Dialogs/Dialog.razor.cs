@@ -18,18 +18,26 @@ public partial class Dialog() : ModalBase("dialog")
     public bool FocusClose { get; set; }
 
     /// <summary>
-    /// Whether Escape and the close button can close the dialog; set it <c>false</c> while the dialog's action runs.
+    /// Whether Escape, a click outside and the close button can close the dialog.
+    /// Set it <c>false</c> while the dialog's action runs.
     /// If the browser closes it anyway, keeping <see cref="ModalBase.Open"/> declines the close.
     /// </summary>
     [Parameter]
     public bool Dismissible { get; set; } = true;
 
     /// <summary>
-    /// Raised by Escape and the close button, which leave the dialog open; for a form with changes to keep.
+    /// Raised by Escape, a click outside and the close button, which leave the dialog open.
+    /// It is for a form with changes to keep.
     /// The page closes it by turning <see cref="ModalBase.Open"/> false, after asking first when it has changes.
     /// </summary>
     [Parameter]
     public EventCallback OnDismiss { get; set; }
+
+    /// <summary>
+    /// Whether a click outside closes it; <c>false</c> where a stray click would lose more than what was typed.
+    /// </summary>
+    [Parameter]
+    public bool ClosesOutside { get; set; } = true;
 
     private bool AsksFirst => Dismissible && OnDismiss.HasDelegate;
 

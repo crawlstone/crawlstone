@@ -9,6 +9,7 @@ script in `scripts/qa/` against the running app:
 | Changed | Run |
 |---|---|
 | `pointer.js` | `hover.js` |
+| `overlay.js`, a dialog, what a control does on hover | `outside.js` |
 | `browser.js`, `focus.js` | `focus-slow.js` |
 | `data-table.js` | `table-end.js` |
 | `ActionGate`, `presses.js` | `twice.js` |

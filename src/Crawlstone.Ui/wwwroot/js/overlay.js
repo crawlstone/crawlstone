@@ -22,12 +22,26 @@ const openedOnArrows = new WeakSet();
 // The dialogs whose cancel event this module watches, so Escape leaves one that holds it open
 const escapeHeld = new WeakSet();
 
+// The dialogs this module closes on a click outside
+const closedOnOutsideClick = new WeakSet();
+
+// The dialogs somebody typed or chose something in since they opened
+const typedIn = new WeakSet();
+
+// When each dialog opened. The second click of a double click on its opener lands on the backdrop
+const openedAt = new WeakMap();
+const doubleClickTime = 500;
+
+// Controls of ours that change a value without an input event
+const choices = "[role=option], [role=checkbox], [role=switch]";
+
 // A modal dialog: top layer, inert page behind it, Escape closes it and focus returns to the opener. The browser
 // focuses an autofocus element or the first focusable one, which may be a scroll container: focus moves on to a control
 export function showModal(dialog) {
     if (!dialog || dialog.open) return;
 
     holdEscapeWhileNotDismissible(dialog);
+    closeOnOutsideClick(dialog);
     dialog.showModal();
     if (!isOnControl(dialog)) firstControlIn(dialog)?.focus();
 }
@@ -123,6 +137,47 @@ function holdEscapeWhileNotDismissible(dialog) {
     });
 }
 
+// A press that begins and ends on the backdrop asks the dialog to close as Escape does. It closes nothing while an
+// action runs or once something was typed or chosen, which closedby="any" would lose, and with a list or menu open inside it
+// closes that alone. A palette has closedby and loses nothing, so this is only for a browser that doesn't know it
+function closeOnOutsideClick(dialog) {
+    const light = dialog.getAttribute("closedby") === "any";
+    if (light && "closedBy" in HTMLDialogElement.prototype) return;
+
+    typedIn.delete(dialog);
+    openedAt.set(dialog, performance.now());
+    if (closedOnOutsideClick.has(dialog)) return;
+    closedOnOutsideClick.add(dialog);
+
+    let began = false;
+    dialog.addEventListener("input", () => typedIn.add(dialog));
+    dialog.addEventListener("pointerdown", event => began = isOnBackdrop(dialog, event) && !hasOpenPopup(dialog)
+        && performance.now() - openedAt.get(dialog) > doubleClickTime);
+    dialog.addEventListener("click", event => {
+        if (event.target.closest(choices)) typedIn.add(dialog);
+
+        const held = dialog.dataset.dismissible === "false" || dialog.dataset.outside === "keep"
+            || (!light && typedIn.has(dialog));
+        if (!began || held || !dialog.open || !isOnBackdrop(dialog, event)) return;
+
+        began = false;
+        if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+    });
+}
+
+// Toasts stand in a popover too, which a click elsewhere leaves alone
+function hasOpenPopup(dialog) {
+    return dialog.querySelector(":popover-open:not([role='region'])") !== null;
+}
+
+function isOnBackdrop(dialog, event) {
+    const box = dialog.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right
+        && event.clientY >= box.top && event.clientY <= box.bottom;
+
+    return event.target === dialog && !inside;
+}
+
 // Escape hides a tooltip the pointer shows, which keyboard focus elsewhere cannot reach (WCAG 1.4.13), and the hint
 // shows again once the pointer has left it. One listener for the page, in the capture phase, so no handler that stops
 // the key's propagation keeps it from the tooltip
@@ -133,7 +188,7 @@ export function dismissTooltipsOnEscape() {
     document.addEventListener("keydown", event => {
         if (event.key !== "Escape") return;
 
-        for (const tooltip of document.querySelectorAll(".tooltip:hover")) {
+        for (const tooltip of document.querySelectorAll(":is(.tooltip, .chart-tooltip):hover")) {
             tooltip.setAttribute("data-escaped", "true");
             tooltip.addEventListener("pointerleave", () => tooltip.removeAttribute("data-escaped"), { once: true });
         }

@@ -22,6 +22,11 @@
         </Tooltip>
         <Button Variant="ButtonVariant.Outline" OnClick="Notify">Show toast</Button>
     </div>
+    <div class="gallery-row">
+        <ChartTooltip Title="14:00" Rows="Numbers">
+            <span class="text-secondary">A column of a chart</span>
+        </ChartTooltip>
+    </div>
     <FormField Label="Host">
         <Combobox TItem="string" Items="Hosts" ItemText="host => host" @bind-Value="_host"
                   Placeholder="Filter by host" />
@@ -49,6 +54,9 @@
     private static readonly string[] Hosts = ["example.com", "example.org", "docs.example.net", "shop.example.com"];
 
     private static readonly string[] Reasons = ["Leaked", "No longer used", "Replaced by a new key"];
+
+    private static readonly ChartTooltipRow[] Numbers =
+        [new("Succeeded", "12", Tone.Success), new("Failed", "1", Tone.Danger)];
 
     private bool _dialogOpen;
 
