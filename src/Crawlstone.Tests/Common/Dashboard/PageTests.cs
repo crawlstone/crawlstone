@@ -1,4 +1,7 @@
+using System.Reflection;
 using Crawlstone.Common.Navigation;
+using Crawlstone.Dashboard.Browser;
+using Crawlstone.Ui.Primitives;
 
 namespace Crawlstone.Tests.Common.Dashboard;
 
@@ -6,6 +9,15 @@ namespace Crawlstone.Tests.Common.Dashboard;
 public class PageTests(AppFixture fixture) : TestBase(fixture)
 {
     public static TheoryData<string> Pages { get; } = [.. NavEntries.All.Select(entry => entry.Href)];
+
+    public static TheoryData<string> Scripts { get; } =
+    [
+        .. new[] { typeof(NavEntries), typeof(RowArrows), typeof(JsModule) }
+            .SelectMany(type => type.Assembly.GetTypes())
+            .Select(type => type.GetField("ModulePath", BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            .OfType<FieldInfo>()
+            .Select(field => ((string)field.GetRawConstantValue()!).TrimStart('.'))
+    ];
 
     [Theory]
     [MemberData(nameof(Pages))]
@@ -46,6 +58,18 @@ public class PageTests(AppFixture fixture) : TestBase(fixture)
         var styles = await result.ReadAsTextAsync();
         styles.Should().MatchRegex(
             @"(?s)Crawlstone\.Ui\.\w+\.bundle.*Crawlstone\.Dashboard\.\w+\.bundle", "of two equal rules the later wins");
+    }
+
+    [Theory]
+    [MemberData(nameof(Scripts))]
+    public async Task Given_A_Script_A_Component_Loads_It_Is_Served(string path)
+    {
+        // Act & Assert
+        await Host.Scenario(scenario =>
+        {
+            scenario.Get.Url(path);
+            scenario.StatusCodeShouldBeOk();
+        });
     }
 
     [Fact]
