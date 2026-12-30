@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
+  <!-- A host loads the styles of libraries in the order of these paths: after Crawlstone.Ui, whose look the boards adjust -->
+  <PropertyGroup>
+    <StaticWebAssetBasePath>_content/Crawlstone.UiDashboard</StaticWebAssetBasePath>
+  </PropertyGroup>
+
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

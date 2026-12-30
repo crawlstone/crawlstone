@@ -36,6 +36,18 @@ public class PageTests(AppFixture fixture) : TestBase(fixture)
         });
     }
 
+    // A board's rule for a control of the design system weighs the same as the control's own, so the later one wins
+    [Fact]
+    public async Task Given_The_Styles_Those_Of_The_Boards_Follow_The_Design_System()
+    {
+        // Act
+        var result = await Host.Scenario(scenario => scenario.Get.Url("/Crawlstone.styles.css"));
+
+        // Assert
+        var styles = await result.ReadAsTextAsync();
+        styles.Should().MatchRegex(@"(?s)Crawlstone\.Ui\.\w+\.bundle.*Crawlstone\.Dashboard\.\w+\.bundle");
+    }
+
     [Fact]
     public async Task Given_An_Unknown_Address_The_Shell_Answers_With_A_404()
     {

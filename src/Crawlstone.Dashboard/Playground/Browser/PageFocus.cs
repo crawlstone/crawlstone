@@ -7,7 +7,7 @@ namespace Crawlstone.Dashboard.Playground.Browser;
 // Puts the focus on an element that the next render brings
 internal sealed class PageFocus(IJSRuntime js) : JsModule(js, ModulePath)
 {
-    public const string ModulePath = "./_content/Crawlstone.Dashboard/Components/Playground/PlaygroundBoard.razor.js";
+    public const string ModulePath = "./_content/Crawlstone.UiDashboard/Components/Playground/PlaygroundBoard.razor.js";
 
     public const string MainField = ".bar input";
 

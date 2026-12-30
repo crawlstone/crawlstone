@@ -7,7 +7,7 @@ namespace Crawlstone.Dashboard.Browser;
 // The arrow keys of one table's row buttons through row-arrows.js, released with its page
 public sealed class RowArrows(IJSRuntime js) : JsModule(js, ModulePath)
 {
-    public const string ModulePath = "./_content/Crawlstone.Dashboard/js/row-arrows.js";
+    public const string ModulePath = "./_content/Crawlstone.UiDashboard/js/row-arrows.js";
 
     private ElementReference? _table;
 
