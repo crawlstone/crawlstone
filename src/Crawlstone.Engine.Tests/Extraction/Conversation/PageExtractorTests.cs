@@ -591,6 +591,24 @@ public class PageExtractorTests : UnitTestBase
         exception.Usage.Should().Be(new ModelUsage(100, 10));
     }
 
+    [Theory]
+    [InlineData("The apple is green.", true)]
+    [InlineData(" ", false)]
+    public async Task Given_A_Failure_It_Tells_Whether_The_Page_Went_Out(string text, bool hasAsked)
+    {
+        // Arrange
+        _bench.Model.Fails(ProviderFailure.Of(401));
+
+        // Act
+        var act = () => _bench.Extractor.SummarizeAsync(
+            _bench.Page() with { Markdown = text }, TimeSpan.FromSeconds(10), Ct);
+        var exception = await act.Assert.ThrowsAsync<ExtractionException>();
+
+        // Assert
+        exception.HasAsked.Should().Be(hasAsked);
+        exception.Usage.Should().Be(ModelUsage.None);
+    }
+
     [Fact]
     public async Task Given_A_Failure_Nobody_Knows_Its_Words_Stay_Inside()
     {

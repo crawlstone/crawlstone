@@ -18,6 +18,11 @@ internal sealed class ModelTalk(ModelConnection connection, LlmOptions settings,
 
     public ModelUsage Usage { get; private set; } = ModelUsage.None;
 
+    /// <summary>
+    /// Whether the page went out, even if nothing came back.
+    /// </summary>
+    public bool HasAsked { get; private set; }
+
     public List<string> Warnings { get; } = [];
 
     // Opens the talk with the temperature of the settings, or without one when the model refuses that
@@ -53,6 +58,7 @@ internal sealed class ModelTalk(ModelConnection connection, LlmOptions settings,
             MaxOutputTokens = Settings.MaxOutputTokens
         };
 
+        HasAsked = true;
         var response = await calls.AskAsync(Connection, messages, options, deadline);
         Count(response.Usage);
 

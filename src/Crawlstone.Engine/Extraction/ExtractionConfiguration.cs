@@ -15,7 +15,8 @@ namespace Crawlstone.Engine.Extraction;
 public static class ExtractionConfiguration
 {
     /// <summary>
-    /// The HTTP client that asks the models. A host whose callers choose an address says through it what may be dialed.
+    /// The HTTP client that asks the models. A host whose callers choose an address says through it what may be dialed;
+    /// a primary handler of its own must follow no redirect and keep no cookies, as this one.
     /// </summary>
     public const string ClientName = "Crawlstone.Llm";
 
@@ -48,7 +49,7 @@ public static class ExtractionConfiguration
         return services;
     }
 
-    // A redirect would take the page and the key along to wherever it points
+    // A redirect would take the page and the key along to wherever it points, a cookie one caller's session to another
     private static SocketsHttpHandler CreateHandler(IServiceProvider provider)
     {
         var egress = provider.GetRequiredService<IOptions<EgressOptions>>().Value;
@@ -57,6 +58,7 @@ public static class ExtractionConfiguration
         {
             AllowAutoRedirect = false,
             PooledConnectionLifetime = ConnectionLifetime,
+            UseCookies = false,
             Proxy = new ModelEgress(ProxyOf(egress))
         };
     }

@@ -87,7 +87,8 @@ internal sealed class PageExtractor(
                 ? ModelFailures.TimedOut(limit)
                 : exception;
             ExtractionTelemetry.Failed(span, failure);
-            if (failure is CrawlstoneException { Error: var error }) throw new ExtractionException(error, talk.Usage);
+            if (failure is CrawlstoneException { Error: var error })
+                throw new ExtractionException(error, talk.Usage, talk.HasAsked);
 
             throw;
         }
