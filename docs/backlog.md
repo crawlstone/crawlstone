@@ -43,6 +43,8 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 **Jobs and search**
 - A crawl's page counts the pages read without actions, but doesn't list them.
 - After a freeze of 100 s, pages can be fetched twice.
+- 2,048 pages of jobs can wait for slow sites and models at once. One key with a hundred such jobs of 20 pages each at a
+  time fills that, and the waiting pages of others start later.
 - A country with several languages is searched in one of them. A hit's `9/1/2025` is read as September 1st.
 - The proxy traffic of a crawl's own sitemaps is in no record, only that of its pages. A page several requests wait for
   counts for the first, and what comes after that one hung up is missing.
