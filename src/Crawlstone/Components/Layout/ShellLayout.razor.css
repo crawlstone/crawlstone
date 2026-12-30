@@ -84,10 +84,6 @@
     min-width: 0;
 }
 
-.shell-command-text {
-    color: var(--muted-foreground);
-}
-
 ::deep .shell-user {
     max-width: var(--popover-width);
     margin-block-end: var(--space-3);
@@ -139,19 +135,6 @@
     }
 
     .shell-topbar ::deep .shell-fold {
-        display: none;
-    }
-
-    /* The button keeps its icon; its text stays its name. A phone has no Ctrl key to show */
-    .shell-command-text {
-        position: absolute;
-        width: var(--border-width);
-        height: var(--border-width);
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-
-    .shell-topbar ::deep .shell-command .kbd-group {
         display: none;
     }
 

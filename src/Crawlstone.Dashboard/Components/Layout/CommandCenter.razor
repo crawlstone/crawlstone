@@ -1,7 +1,5 @@
 @* The command palette, the shortcut sheet and the keys that open them or jump to a page. The keys are read in the
    browser, which calls in only for a match. *@
-@using Crawlstone.Common.Browser
-@using Crawlstone.Components.Accounts
 @using Microsoft.JSInterop
 @implements IAsyncDisposable
 
@@ -21,7 +19,7 @@
                 <dt>Close a dialog or menu</dt>
                 <dd><Kbd>Esc</Kbd></dd>
             </div>
-            @foreach (var entry in NavEntries.All)
+            @foreach (var entry in Pages.Where(entry => entry.Shortcut is not null))
             {
                 <div class="shortcut">
                     <dt>Go to @entry.Title</dt>
@@ -29,7 +27,7 @@
                         <KbdGroup>
                             <Kbd>G</Kbd>
                             <span class="shortcut-then">then</span>
-                            <Kbd>@char.ToUpperInvariant(entry.Shortcut)</Kbd>
+                            <Kbd>@entry.Key</Kbd>
                         </KbdGroup>
                     </dd>
                 </div>
@@ -54,19 +52,26 @@
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
+    /// <summary>
+    /// The pages it opens, in the sidebar's order.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CommandPage> Pages { get; set; } = [];
+
+    /// <summary>
+    /// The pages that begin something, named after that.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CommandPage> Actions { get; set; } = [];
+
     private CommandKeysModule Keys => field ??= new(Js);
 
     private IReadOnlyList<CommandEntry> Commands =>
     [
-        new CommandGroup("Go to", 
-        [
-            .. NavEntries.All.Select(PageCommand),
-            Command("Account", IconName.User, AccountPage.Route)
-        ]),
+        new CommandGroup("Go to", [.. Pages.Select(CommandOf)]),
         new CommandGroup("Actions",
         [
-            Command("Issue API key", IconName.KeyRound, "/api-keys?action=issue"),
-            Command("New scrape", IconName.FlaskConical, "/playground"),
+            .. Actions.Select(CommandOf),
             new CommandItem("Show keyboard shortcuts", IconName.Command, OnSelect: Callback(OpenShortcuts))
         ])
     ];
@@ -97,8 +102,8 @@
     public Task GoToAsync(string letter) =>
         InvokeAsync(() =>
         {
-            var entry = NavEntries.All.SingleOrDefault(entry => letter == entry.Shortcut.ToString());
-            if (entry is not null) Navigation.NavigateTo(entry.Href);
+            var page = Pages.SingleOrDefault(page => letter == page.Shortcut?.ToString());
+            if (page is not null) Navigation.NavigateTo(page.Href);
         });
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -106,8 +111,9 @@
         if (!firstRender) return;
 
         _self = DotNetObjectReference.Create(this);
-        var letters = NavEntries.All
-            .Select(entry => entry.Shortcut.ToString())
+        var letters = Pages
+            .Select(page => page.Shortcut?.ToString())
+            .OfType<string>()
             .ToArray();
 
         await Keys.StartAsync(_self, letters);
@@ -126,19 +132,12 @@
         await Keys.InvokeVoidAsync("setSingleKeys", enabled);
     }
 
-    private CommandItem PageCommand(NavEntry entry)
+    private CommandItem CommandOf(CommandPage page)
     {
-        var shortcut = $"G+{char.ToUpperInvariant(entry.Shortcut)}";
-        var open = Callback(() => Navigation.NavigateTo(entry.Href));
+        var shortcut = page.Key is { } key ? $"G+{key}" : null;
+        var open = Callback(() => Navigation.NavigateTo(page.Href));
 
-        return new CommandItem(entry.Title, entry.Icon, shortcut, OnSelect: open);
-    }
-
-    private CommandItem Command(string text, IconName icon, string href)
-    {
-        var open = Callback(() => Navigation.NavigateTo(href));
-
-        return new CommandItem(text, icon, OnSelect: open);
+        return new CommandItem(page.Title, page.Icon, shortcut, OnSelect: open);
     }
 
     private EventCallback Callback(Action action) => EventCallback.Factory.Create(this, action);

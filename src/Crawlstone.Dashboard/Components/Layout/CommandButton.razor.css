@@ -1,0 +1,22 @@
+.command-button-text {
+    color: var(--muted-foreground);
+}
+
+.command-button-keys {
+    display: inline-flex;
+}
+
+/* The button keeps its icon; its text stays its name. A phone has no Ctrl key to show */
+@media (max-width: 767.98px) {
+    .command-button-text {
+        position: absolute;
+        width: var(--border-width);
+        height: var(--border-width);
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    .command-button-keys {
+        display: none;
+    }
+}

@@ -1,4 +1,4 @@
-namespace Crawlstone.Common.Themes;
+namespace Crawlstone.Dashboard.Common.Themes;
 
 /// <summary>
 /// The color theme a browser asked for.

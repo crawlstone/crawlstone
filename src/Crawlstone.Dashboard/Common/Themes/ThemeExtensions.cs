@@ -1,6 +1,6 @@
 using Crawlstone.Ui.Primitives;
 
-namespace Crawlstone.Common.Themes;
+namespace Crawlstone.Dashboard.Common.Themes;
 
 public static class ThemeExtensions
 {

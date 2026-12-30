@@ -1,6 +1,6 @@
-using Crawlstone.Common.Browser;
 using Crawlstone.Common.Navigation;
-using Crawlstone.Components.Layout;
+using Crawlstone.Dashboard.Browser;
+using Crawlstone.Dashboard.Components.Layout;
 using Crawlstone.Ui;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +15,7 @@ public class CommandCenterTests : ComponentTestBase
     public async Task Given_The_Palette_Opened_It_Lists_Every_Page_And_The_Actions()
     {
         // Arrange
-        var cut = Render<CommandCenter>();
+        var cut = RenderCenter();
 
         // Act
         await cut.InvokeAsync(cut.Instance.OpenPalette);
@@ -31,7 +31,7 @@ public class CommandCenterTests : ComponentTestBase
     public async Task Given_A_Command_Run_It_Opens_Its_Page()
     {
         // Arrange
-        var cut = Render<CommandCenter>();
+        var cut = RenderCenter();
         await cut.InvokeAsync(cut.Instance.OpenPalette);
 
         // Act
@@ -45,7 +45,7 @@ public class CommandCenterTests : ComponentTestBase
     public async Task Given_The_Account_Chosen_Its_Page_Opens()
     {
         // Arrange
-        var cut = Render<CommandCenter>();
+        var cut = RenderCenter();
         await cut.InvokeAsync(cut.Instance.OpenPalette);
 
         // Act
@@ -59,7 +59,7 @@ public class CommandCenterTests : ComponentTestBase
     public async Task Given_A_Letter_After_G_Its_Page_Opens()
     {
         // Arrange
-        var cut = Render<CommandCenter>();
+        var cut = RenderCenter();
 
         // Act
         await cut.InvokeAsync(() => cut.Instance.GoToAsync("j"));
@@ -82,7 +82,7 @@ public class CommandCenterTests : ComponentTestBase
     public async Task Given_The_Shortcuts_Asked_For_The_Sheet_Lists_Them()
     {
         // Arrange
-        var cut = Render<CommandCenter>();
+        var cut = RenderCenter();
 
         // Act
         await cut.InvokeAsync(cut.Instance.OpenShortcutsAsync);
@@ -95,7 +95,7 @@ public class CommandCenterTests : ComponentTestBase
     public async Task Given_The_Shortcuts_Asked_For_The_Sheet_Opens_On_Its_Close_Button()
     {
         // Arrange
-        var cut = Render<CommandCenter>();
+        var cut = RenderCenter();
 
         // Act
         await cut.InvokeAsync(cut.Instance.OpenShortcutsAsync);
@@ -111,7 +111,7 @@ public class CommandCenterTests : ComponentTestBase
         var module = JSInterop.SetupModule(CommandKeysModule.ModulePath);
         module.Mode = JSRuntimeMode.Loose;
         module.Setup<bool>("singleKeysEnabled").SetResult(true);
-        var cut = Render<CommandCenter>();
+        var cut = RenderCenter();
         await cut.InvokeAsync(cut.Instance.OpenShortcutsAsync);
 
         // Act
@@ -120,4 +120,9 @@ public class CommandCenterTests : ComponentTestBase
         // Assert
         module.VerifyInvoke("setSingleKeys").Arguments[0].Should().Be(false);
     }
+
+    private IRenderedComponent<CommandCenter> RenderCenter() =>
+        Render<CommandCenter>(center => center
+            .Add(it => it.Pages, CommandPages.All)
+            .Add(it => it.Actions, CommandPages.Actions));
 }

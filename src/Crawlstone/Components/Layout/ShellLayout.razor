@@ -58,16 +58,7 @@
                     </BreadcrumbItem>
                 }
             </Breadcrumbs>
-            <Button Class="shell-command"
-                    Variant="ButtonVariant.Outline"
-                    Size="ButtonSize.Small"
-                    OnClick="OpenCommands"
-                    aria-keyshortcuts="Control+K"
-                    aria-haspopup="dialog">
-                <Icon Name="IconName.Search" />
-                <span class="shell-command-text">Search or run</span>
-                <KbdGroup><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdGroup>
-            </Button>
+            <CommandButton OnClick="OpenCommands" />
             <ThemeButton />
             <Popover Class="shell-account" Align="PopoverAlign.End">
                 <Trigger>
@@ -105,7 +96,7 @@
             </ErrorBoundary>
         </main>
     </div>
-    <CommandCenter @ref="_commands" />
+    <CommandCenter @ref="_commands" Pages="CommandPages.All" Actions="CommandPages.Actions" />
     <ToastRegion />
     @* Blazor shows it when the circuit fails where no boundary catches it, and wires `.reload` to reload the page *@
     <div id="blazor-error-ui" role="alert" data-nosnippet>

@@ -1,4 +1,6 @@
-namespace Crawlstone.Common.Themes;
+using Microsoft.AspNetCore.Http;
+
+namespace Crawlstone.Dashboard.Common.Themes;
 
 /// <summary>
 /// The browser's theme as a cookie.

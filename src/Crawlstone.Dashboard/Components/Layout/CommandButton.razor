@@ -1,0 +1,17 @@
+@* Opens the command palette, and tells its keys *@
+
+<Button Class="command-button"
+        Variant="ButtonVariant.Outline"
+        Size="ButtonSize.Small"
+        OnClick="OnClick"
+        aria-keyshortcuts="Control+K"
+        aria-haspopup="dialog">
+    <Icon Name="IconName.Search" />
+    <span class="command-button-text">Search or run</span>
+    <span class="command-button-keys"><KbdGroup><Kbd>Ctrl</Kbd><Kbd>K</Kbd></KbdGroup></span>
+</Button>
+
+@code {
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+}

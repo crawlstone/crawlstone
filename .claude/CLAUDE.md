@@ -58,7 +58,7 @@ src/Crawlstone/                the one host: the Engine plus the dashboard
   <Slice>/                     the rest of a slice's C#
   Common/<Folder>/             what serves the whole app
   Security/                    sign-in, policies, the routes that need no session
-src/Crawlstone.Dashboard/      the playground, activity, request log and jobs, for every host of the Engine
+src/Crawlstone.Dashboard/      the playground, activity, request log and jobs, the palette and the theme, for every host of the Engine
   Components/<Slice>/          its boards: a page without its route, its data comes in as parameters
 src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other

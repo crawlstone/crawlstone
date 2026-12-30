@@ -1,5 +1,5 @@
-using Crawlstone.Common.Browser;
-using Crawlstone.Components.Layout;
+using Crawlstone.Dashboard.Browser;
+using Crawlstone.Dashboard.Components.Layout;
 using Crawlstone.Tests.Testing.Design.Primitives;
 using Microsoft.JSInterop;
 

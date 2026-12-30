@@ -1,5 +1,5 @@
 using Bunit.TestDoubles;
-using Crawlstone.Common.Themes;
+using Crawlstone.Dashboard.Common.Themes;
 using Crawlstone.Components.Layout;
 using Crawlstone.Security.SignIn;
 using Crawlstone.Ui;

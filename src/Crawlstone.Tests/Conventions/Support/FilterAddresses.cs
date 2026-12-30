@@ -9,7 +9,7 @@ public static partial class FilterAddresses
     private const string Helper = "src/Crawlstone.Ui/Forms/Filters/FilterAddress.cs";
 
     // Its code goes where somebody just chose to go, and nowhere by itself
-    private const string Commands = "src/Crawlstone/Components/Layout/CommandCenter.razor";
+    private const string Commands = "src/Crawlstone.Dashboard/Components/Layout/CommandCenter.razor";
 
     public static IEnumerable<string> WrittenElsewhere() =>
         StyleSources

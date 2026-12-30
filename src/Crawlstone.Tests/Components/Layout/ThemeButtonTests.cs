@@ -1,5 +1,5 @@
 using Crawlstone.Common.Navigation;
-using Crawlstone.Components.Layout;
+using Crawlstone.Dashboard.Components.Layout;
 using Crawlstone.Tests.Components.Layout.Support;
 
 namespace Crawlstone.Tests.Components.Layout;

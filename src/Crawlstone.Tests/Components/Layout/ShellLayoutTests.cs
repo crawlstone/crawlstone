@@ -1,6 +1,6 @@
 using Crawlstone.Common.Browser;
 using Crawlstone.Common.Navigation;
-using Crawlstone.Common.Themes;
+using Crawlstone.Dashboard.Common.Themes;
 using Crawlstone.Components.Layout;
 using Crawlstone.Tests.Components.Layout.Support;
 using Microsoft.AspNetCore.Components;
@@ -180,7 +180,7 @@ public class ShellLayoutTests : ShellTestBase
         var cut = RenderShellAt(NavEntries.Home);
 
         // Assert
-        cut.Find(".shell-command").GetAttribute("aria-keyshortcuts").Should().Be("Control+K");
+        cut.Find(".command-button").GetAttribute("aria-keyshortcuts").Should().Be("Control+K");
     }
 
     [Fact]
