@@ -80,7 +80,7 @@ scripts/qa/                    scripts that check the running app in a browser; 
 - **A new page** is a `@page` component in `Components/<Slice>/`, with an entry in `Common/Navigation/NavEntries.cs` if
   the sidebar shows it.
 - **A board** of `Crawlstone.Dashboard` takes what it reads as a parameter, never by injection, since another host shows
-  each customer only their own. It links to other pages as `./jobs`, because a host may lie below a path. The page in
+  each user only their own. It links to other pages as `./jobs`, because a host may lie below a path. The page in
   `src/Crawlstone/Components/` has the route, the rights and the Engine's readers.
 - **A new test** goes to `Crawlstone.Engine.Tests` when it is about a key, an API or a service, to
   `Crawlstone.Ui.Tests` for a design system component, and to `Crawlstone.Tests` for a page, a session or the whole

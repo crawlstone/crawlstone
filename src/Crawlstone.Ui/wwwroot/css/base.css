@@ -84,6 +84,15 @@ a {
     color: inherit;
 }
 
+/* Links in the text answer the pointer; what is no plain link has no line to grow */
+a:hover {
+    text-decoration-thickness: var(--ring-width);
+}
+
+summary:hover {
+    text-decoration: underline;
+}
+
 :focus-visible {
     outline: var(--ring-width) solid var(--ring);
     outline-offset: var(--ring-offset);

@@ -133,14 +133,6 @@
     outline-offset: calc(var(--ring-width) * -1);
 }
 
-.activity-start-words {
-    display: block;
-    color: var(--muted-foreground);
-    font-size: var(--text-sm);
-    line-height: var(--leading-sm);
-    font-weight: var(--font-normal);
-}
-
 .activity-start-icon {
     --start-color: var(--hue-lava);
     --icon-color: var(--start-color);

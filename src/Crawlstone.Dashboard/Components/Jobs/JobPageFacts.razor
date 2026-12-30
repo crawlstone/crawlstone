@@ -70,7 +70,7 @@
 {
     var (language, syntax) = CodeOf(text.Language);
     <section class="job-sheet-section" @key="text.Title">
-        <h3>@text.Title</h3>
+        <h3 class="@(text.Title == language ? "sr-only" : null)">@text.Title</h3>
         @if (text.IsCut)
         {
             <p class="text-secondary">Cut off after @JobDetail.MostCharacters.ToString("N0") characters.</p>
