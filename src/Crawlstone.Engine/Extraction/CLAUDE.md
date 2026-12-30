@@ -8,5 +8,7 @@
 - Names in a schema can hold a secret. Tell a place through `SchemaPointer.Told`.
 - Whoever waits for a `ModelPlaces` holds nothing another page needs: give back the scraper's slot and the job's visit
   first (`IScrapeSteps.LeaveSiteAsync`).
+- A model that isn't the server's has an `Owner`. Pass it to `ModelPlaces` and `ModelRoom`, or a slow one takes the
+  places of all.
 - A test scripts the model per page with `ModelFixture.ModelFor(text)`. Without `Llm` settings they answer
   `llm_unavailable`.

@@ -23,6 +23,11 @@ public sealed record PageWork(Job Job, JobPage Page, JobProgress Progress)
     public bool AsksModel { get; init; }
 
     /// <summary>
+    /// Who brought that model, <c>null</c> for the server's own.
+    /// </summary>
+    public string? ModelOwner { get; init; }
+
+    /// <summary>
     /// Whether the page is the start of a crawl.
     /// </summary>
     public bool IsStart => Page.IsStartOf(Job);

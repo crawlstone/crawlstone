@@ -9,6 +9,8 @@ internal sealed class StubExtractor : IPageExtractor
 {
     public bool IsConfigured { get; set; } = true;
 
+    public string? Owner => null;
+
     public Task<JsonExtraction> ExtractAsync(
         PageText page, JsonQuery query, TimeSpan within, CancellationToken cancellationToken) =>
         throw new NotSupportedException();

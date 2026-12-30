@@ -6,6 +6,7 @@ namespace Crawlstone.Engine.Extraction.Places;
 
 /// <summary>
 /// Bounds the pages a model reads at once to <c>Llm:ConcurrentPages</c>; jobs get at most half, but at least one.
+/// Of both parts, those whose model has an owner get at most an eighth of all for each owner.
 /// Wait for a place with nothing in hand that another page needs, and wait only for the model while holding one.
 /// </summary>
 public sealed class ModelPlaces : IDisposable
@@ -20,6 +21,10 @@ public sealed class ModelPlaces : IDisposable
 
     private readonly PlaceQueue _shareOfJobs;
 
+    private readonly OwnerQueues _callersOfOwners;
+
+    private readonly OwnerQueues _jobsOfOwners;
+
     private readonly IOptionsMonitor<LlmOptions> _options;
 
     private readonly IDisposable? _listening;
@@ -31,6 +36,8 @@ public sealed class ModelPlaces : IDisposable
         _options = options;
         _places = new PlaceQueue(options.CurrentValue.ConcurrentPages);
         _shareOfJobs = new PlaceQueue(options.CurrentValue.PagesOfJobs());
+        _callersOfOwners = new OwnerQueues(options.CurrentValue.ConcurrentPages);
+        _jobsOfOwners = new OwnerQueues(options.CurrentValue.ConcurrentPages);
         _listening = options.OnChange(Apply);
     }
 
@@ -45,24 +52,27 @@ public sealed class ModelPlaces : IDisposable
     public int HeldByJobs => _shareOfJobs.Held;
 
     /// <summary>
-    /// How many scrapes that callers wait for have no place yet.
+    /// How many scrapes that callers wait for stand in everybody's line for a place.
     /// </summary>
     public int CallersWaiting => Volatile.Read(ref _callersWaiting);
 
     /// <summary>
-    /// Throws <c>rate_limited</c> when so many callers wait for a model that one more would wait in vain.
+    /// Throws <c>rate_limited</c> when so many callers wait for the owner's model that one more would wait in vain.
     /// </summary>
-    public void EnsureRoom()
+    public void EnsureRoom(string? owner)
     {
-        if (FindRefusal() is { } refusal) throw refusal;
+        if (FindRefusal(owner) is { } refusal) throw refusal;
     }
 
     /// <summary>
     /// The exception <see cref="EnsureRoom"/> would throw, <c>null</c> while there is room.
     /// </summary>
-    public CrawlstoneException? FindRefusal()
+    public CrawlstoneException? FindRefusal(string? owner)
     {
-        if (CallersWaiting < WaitingPerPlace * _options.CurrentValue.ConcurrentPages) return null;
+        var isOwnersLineFull = owner is not null
+            && _callersOfOwners.Of(owner).Waiting >= WaitingPerPlace * _callersOfOwners.Most;
+        var isLineFull = CallersWaiting >= WaitingPerPlace * _options.CurrentValue.ConcurrentPages;
+        if (!isOwnersLineFull && !isLineFull) return null;
 
         return new CrawlstoneException(new CrawlstoneError(
             ErrorCode.RateLimited, "Too many pages are waiting for the language model already. Try again in a moment.")
@@ -74,7 +84,28 @@ public sealed class ModelPlaces : IDisposable
     /// <summary>
     /// Waits for a place, the longest waiting first, and holds it until the result is disposed.
     /// </summary>
-    public async Task<IDisposable> EnterAsync(CancellationToken cancellationToken)
+    public async Task<IDisposable> EnterAsync(string? owner, CancellationToken cancellationToken)
+    {
+        if (owner is null) return await EnterLineAsync(cancellationToken);
+
+        var part = await _callersOfOwners.Of(owner).EnterAsync(cancellationToken);
+
+        return await HeldPlaces.WithAsync(part, () => EnterLineAsync(cancellationToken));
+    }
+
+    /// <summary>
+    /// Waits for a place for a page of a job, which queues among the jobs first, and holds it until disposed.
+    /// </summary>
+    public async Task<IDisposable> EnterForJobAsync(string? owner, CancellationToken cancellationToken)
+    {
+        if (owner is null) return await EnterLineOfJobsAsync(cancellationToken);
+
+        var part = await _jobsOfOwners.Of(owner).EnterAsync(cancellationToken);
+
+        return await HeldPlaces.WithAsync(part, () => EnterLineOfJobsAsync(cancellationToken));
+    }
+
+    private async Task<IDisposable> EnterLineAsync(CancellationToken cancellationToken)
     {
         Interlocked.Increment(ref _callersWaiting);
 
@@ -88,24 +119,11 @@ public sealed class ModelPlaces : IDisposable
         }
     }
 
-    /// <summary>
-    /// Waits for a place for a page of a job, which queues among the jobs first, and holds it until disposed.
-    /// </summary>
-    public async Task<IDisposable> EnterForJobAsync(CancellationToken cancellationToken)
+    private async Task<IDisposable> EnterLineOfJobsAsync(CancellationToken cancellationToken)
     {
         var share = await _shareOfJobs.EnterAsync(cancellationToken);
 
-        try
-        {
-            var place = await _places.EnterAsync(cancellationToken);
-
-            return new PlaceOfJob(place, share);
-        }
-        catch
-        {
-            share.Dispose();
-            throw;
-        }
+        return await HeldPlaces.WithAsync(share, () => _places.EnterAsync(cancellationToken));
     }
 
     // The queues stay the same ones, so who has a place or waits counts against the new limits
@@ -113,16 +131,9 @@ public sealed class ModelPlaces : IDisposable
     {
         _places.Resize(options.ConcurrentPages);
         _shareOfJobs.Resize(options.PagesOfJobs());
+        _callersOfOwners.Resize(options.ConcurrentPages);
+        _jobsOfOwners.Resize(options.ConcurrentPages);
     }
 
     public void Dispose() => _listening?.Dispose();
-
-    private sealed class PlaceOfJob(IDisposable place, IDisposable share) : IDisposable
-    {
-        public void Dispose()
-        {
-            place.Dispose();
-            share.Dispose();
-        }
-    }
 }

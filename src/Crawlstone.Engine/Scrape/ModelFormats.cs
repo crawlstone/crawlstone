@@ -14,6 +14,11 @@ namespace Crawlstone.Engine.Scrape;
 public sealed class ModelFormats(IPageExtractor extractor)
 {
     /// <summary>
+    /// Who brought the model, <c>null</c> for the server's own.
+    /// </summary>
+    public string? Owner => extractor.Owner;
+
+    /// <summary>
     /// Whether a model will be asked about the page.
     /// </summary>
     public bool AskModel(IReadOnlyList<FormatRequest> formats) => extractor.IsConfigured && formats.Any(IsOfModel);

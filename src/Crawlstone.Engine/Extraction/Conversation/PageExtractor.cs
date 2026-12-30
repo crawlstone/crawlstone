@@ -11,10 +11,14 @@ using Microsoft.Extensions.AI;
 namespace Crawlstone.Engine.Extraction.Conversation;
 
 internal sealed class PageExtractor(
-    ModelConnections connections, ModelCalls calls, LlmOptions settings, NetworkClock clock)
+    ModelConnections connections, ModelCalls calls, ModelChoice model, NetworkClock clock)
     : IPageExtractor
 {
-    public bool IsConfigured => settings.NamesModel();
+    private readonly LlmOptions _settings = model.Settings;
+
+    public string? Owner => model.Owner;
+
+    public bool IsConfigured => _settings.NamesModel();
 
     public Task<JsonExtraction> ExtractAsync(
         PageText page, JsonQuery query, TimeSpan within, CancellationToken cancellationToken) =>
@@ -68,14 +72,14 @@ internal sealed class PageExtractor(
         string kind, TimeSpan within, Func<ModelTalk, CancellationToken, Task<TResult>> hold,
         CancellationToken cancellationToken)
     {
-        var connection = connections.Get(settings);
-        var own = TimeSpan.FromSeconds(settings.TimeoutSeconds);
+        var connection = connections.Get(_settings);
+        var own = TimeSpan.FromSeconds(_settings.TimeoutSeconds);
         var limit = own < within ? own : within;
         if (limit <= TimeSpan.Zero) throw ModelFailures.NoTime();
 
         using var span = ExtractionTelemetry.Start(kind, connection.Address.Model);
         using var deadline = new Deadline(limit, clock, cancellationToken);
-        var talk = new ModelTalk(connection, settings, calls, deadline);
+        var talk = new ModelTalk(connection, _settings, calls, deadline);
 
         try
         {

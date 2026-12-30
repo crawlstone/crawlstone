@@ -35,7 +35,7 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
             var visit = await TryEnterForModelAsync(work, url, request, isAlone, cancellationToken);
             if (visit is not null) return visit;
 
-            await room.WaitForSlowHostAsync(cancellationToken);
+            await room.WaitForSlowHostAsync(work.ModelOwner, cancellationToken);
         }
     }
 
@@ -51,8 +51,8 @@ internal sealed class Visits(HostPace pace, SlowShare share, PageSlots slots, Mo
 
             // There are no more such pages than there were workers when Crawlstone ended
             if (isAlone) visit.Room = room.EnterAnyway();
-            else if (visit.HasTurn) visit.Room = room.TryEnterFromSlowHost();
-            else visit.Room = await room.EnterAsync(cancellationToken);
+            else if (visit.HasTurn) visit.Room = room.TryEnterFromSlowHost(work.ModelOwner);
+            else visit.Room = await room.EnterAsync(work.ModelOwner, cancellationToken);
 
             if (visit.HasRoom)
             {

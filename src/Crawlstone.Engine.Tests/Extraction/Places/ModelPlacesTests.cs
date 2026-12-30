@@ -17,12 +17,12 @@ public sealed class ModelPlacesTests : UnitTestBase, IDisposable
     public async Task Pages_Of_Jobs_Get_Half_And_A_Caller_The_Next_One()
     {
         // Arrange
-        using var first = await _places.EnterForJobAsync(Ct);
-        using var second = await _places.EnterForJobAsync(Ct);
+        using var first = await _places.EnterForJobAsync(owner: null, Ct);
+        using var second = await _places.EnterForJobAsync(owner: null, Ct);
 
         // Act
-        var third = _places.EnterForJobAsync(Ct);
-        using var caller = await _places.EnterAsync(Ct).WaitAsync(Ct);
+        var third = _places.EnterForJobAsync(owner: null, Ct);
+        using var caller = await _places.EnterAsync(owner: null, Ct).WaitAsync(Ct);
         var held = _places.Held;
         first.Dispose();
         using var next = await third.WaitAsync(Ct);
@@ -38,7 +38,7 @@ public sealed class ModelPlacesTests : UnitTestBase, IDisposable
     {
         // Act
         _options.Change(With(places: 1));
-        using var place = await _places.EnterForJobAsync(Ct).WaitAsync(Ct);
+        using var place = await _places.EnterForJobAsync(owner: null, Ct).WaitAsync(Ct);
 
         // Assert
         _places.Held.Should().Be(1);
@@ -49,9 +49,9 @@ public sealed class ModelPlacesTests : UnitTestBase, IDisposable
     {
         // Arrange
         _options.Change(With(places: 1));
-        using var held = await _places.EnterAsync(Ct);
-        var job = _places.EnterForJobAsync(Ct);
-        var caller = _places.EnterAsync(Ct);
+        using var held = await _places.EnterAsync(owner: null, Ct);
+        var job = _places.EnterForJobAsync(owner: null, Ct);
+        var caller = _places.EnterAsync(owner: null, Ct);
 
         // Act
         _options.Change(With(places: 3));
@@ -68,8 +68,8 @@ public sealed class ModelPlacesTests : UnitTestBase, IDisposable
         // Arrange
         _options.Change(With(places: 1));
         using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        var held = await _places.EnterAsync(Ct);
-        var waiting = _places.EnterForJobAsync(leaving.Token);
+        var held = await _places.EnterAsync(owner: null, Ct);
+        var waiting = _places.EnterForJobAsync(owner: null, leaving.Token);
 
         // Act
         await leaving.CancelAsync();
@@ -86,13 +86,13 @@ public sealed class ModelPlacesTests : UnitTestBase, IDisposable
     {
         // Arrange
         _options.Change(With(places: 1));
-        var held = await _places.EnterAsync(Ct);
-        var first = _places.EnterAsync(Ct);
-        _places.EnsureRoom();
-        var second = _places.EnterAsync(Ct);
+        var held = await _places.EnterAsync(owner: null, Ct);
+        var first = _places.EnterAsync(owner: null, Ct);
+        _places.EnsureRoom(owner: null);
+        var second = _places.EnterAsync(owner: null, Ct);
 
         // Act
-        var refused = Record.Exception(_places.EnsureRoom);
+        var refused = Record.Exception(() => _places.EnsureRoom(owner: null));
         held.Dispose();
         (await first).Dispose();
         (await second).Dispose();
@@ -100,6 +100,90 @@ public sealed class ModelPlacesTests : UnitTestBase, IDisposable
         // Assert
         refused.Assert.Refused(ErrorCode.RateLimited);
         _places.CallersWaiting.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Given_An_Owner_Whose_Model_Is_Slow_Another_One_Gets_A_Place_At_Once()
+    {
+        // Arrange
+        _options.Change(With(places: 8));
+        using var held = await _places.EnterAsync("slow", Ct);
+        using var heldByJob = await _places.EnterForJobAsync("slow", Ct);
+        var next = _places.EnterAsync("slow", Ct);
+        var nextOfJob = _places.EnterForJobAsync("slow", Ct);
+
+        // Act
+        using var other = await _places.EnterAsync("quick", Ct).WaitAsync(Ct);
+        using var otherOfJob = await _places.EnterForJobAsync("quick", Ct).WaitAsync(Ct);
+
+        // Assert
+        next.IsCompleted.Should().BeFalse();
+        nextOfJob.IsCompleted.Should().BeFalse();
+        _places.Held.Should().Be(4);
+        _places.CallersWaiting.Should().Be(0);
+
+        held.Dispose();
+        heldByJob.Dispose();
+        (await next.WaitAsync(Ct)).Dispose();
+        (await nextOfJob.WaitAsync(Ct)).Dispose();
+    }
+
+    [Fact]
+    public async Task Given_An_Owner_With_A_Full_Line_Only_The_Next_Of_That_Owner_Is_Refused()
+    {
+        // Arrange
+        _options.Change(With(places: 8));
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        using var held = await _places.EnterAsync("slow", Ct);
+        var waiting = Enumerable.Range(0, 2).Select(_ => _places.EnterAsync("slow", leaving.Token)).ToList();
+
+        // Act
+        var refused = _places.FindRefusal("slow");
+        var other = _places.FindRefusal("quick");
+        var ofServer = _places.FindRefusal(owner: null);
+        await leaving.CancelAsync();
+        await Record.ExceptionAsync(() => Task.WhenAll(waiting));
+
+        // Assert
+        refused.Assert.Refused(ErrorCode.RateLimited);
+        other.Should().BeNull();
+        ofServer.Should().BeNull();
+        _places.FindRefusal("slow").Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Given_More_Places_In_The_Settings_An_Owner_Gets_More_Too()
+    {
+        // Arrange
+        _options.Change(With(places: 8));
+        using var held = await _places.EnterAsync("one", Ct);
+        var waiting = _places.EnterAsync("one", Ct);
+
+        // Act
+        _options.Change(With(places: 16));
+        using var second = await waiting.WaitAsync(Ct);
+
+        // Assert
+        _places.Held.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Page_With_An_Owner_That_Is_Cancelled_In_The_Line_Its_Part_Is_Free_Again()
+    {
+        // Arrange
+        _options.Change(With(places: 1));
+        using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        var held = await _places.EnterAsync(owner: null, Ct);
+        var waiting = _places.EnterAsync("one", leaving.Token);
+
+        // Act
+        await leaving.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+        held.Dispose();
+        using var next = await _places.EnterAsync("one", Ct).WaitAsync(Ct);
+
+        // Assert
+        _places.Held.Should().Be(1);
     }
 
     private static LlmOptions With(int places) =>

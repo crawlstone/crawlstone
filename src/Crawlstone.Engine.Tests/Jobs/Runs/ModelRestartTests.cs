@@ -95,7 +95,7 @@ public sealed class ModelRestartTests(PostgresServer server) : IAsyncLifetime
         // One page whose action has run, while others have every place at the model
         public async Task<(Guid Id, SiteHost Site)> WaitWithActionsAsync(bool isCrawl)
         {
-            await Task.WhenAll(Enumerable.Range(0, PlacesOfJobs).Select(_ => Places.EnterForJobAsync(Ct)));
+            await Task.WhenAll(Enumerable.Range(0, PlacesOfJobs).Select(_ => Places.EnterForJobAsync(owner: null, Ct)));
             var held = new HeldPages(1);
             var site = NewSite(1, held);
             var scrape = Json with

@@ -570,7 +570,7 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
         var steps = new RecordedSteps();
         var patient = ActivatorUtilities.CreateInstance<Scraper>(Host.Services, new NetworkClock(time));
         var places = new List<IDisposable>();
-        while (Places.Held < Options.PagesOfJobs()) places.Add(await Places.EnterForJobAsync(Ct));
+        while (Places.Held < Options.PagesOfJobs()) places.Add(await Places.EnterForJobAsync(owner: null, Ct));
         Model.Says(PriceAnswer);
 
         // Act
@@ -614,7 +614,7 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
 
         while (taken.Count < Options.ConcurrentPages)
         {
-            taken.Add(await Places.EnterAsync(Ct));
+            taken.Add(await Places.EnterAsync(owner: null, Ct));
         }
 
         return taken;
@@ -624,7 +624,7 @@ public class ModelFormatTests(ModelFixture fixture) : TestBase(fixture), IClassF
     [
         .. Enumerable
             .Range(0, 2 * places)
-            .Select(_ => Places.EnterAsync(cancellationToken))
+            .Select(_ => Places.EnterAsync(owner: null, cancellationToken))
     ];
 
     private async Task<List<IDisposable>> TakeEverySlotAsync()

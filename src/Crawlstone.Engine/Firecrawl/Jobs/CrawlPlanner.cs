@@ -82,7 +82,8 @@ internal sealed class CrawlPlanner(IPageExtractors models, ModelPlaces places, N
         };
 
         var answer = await AskAsync(
-            within => model.ExtractAsync(page, query, within, cancellationToken), entry, cancellationToken);
+            within => model.ExtractAsync(page, query, within, cancellationToken), model.Owner, entry,
+            cancellationToken);
         var generated = answer
             .EnumerateObject()
             .Where(option => option.Value.ValueKind is not JsonValueKind.Null)
@@ -94,14 +95,15 @@ internal sealed class CrawlPlanner(IPageExtractors models, ModelPlaces places, N
     }
 
     private async Task<JsonElement> AskAsync(
-        Func<TimeSpan, Task<JsonExtraction>> ask, RequestEntry entry, CancellationToken cancellationToken)
+        Func<TimeSpan, Task<JsonExtraction>> ask, string? owner, RequestEntry entry,
+        CancellationToken cancellationToken)
     {
-        places.EnsureRoom();
+        places.EnsureRoom(owner);
         using var deadline = new Deadline(Limit, clock, cancellationToken);
 
         try
         {
-            using var place = await places.EnterAsync(deadline.Token);
+            using var place = await places.EnterAsync(owner, deadline.Token);
             var extraction = await ask(deadline.Remaining);
             entry.Used(extraction.Usage);
 

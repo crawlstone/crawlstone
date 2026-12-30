@@ -10,8 +10,8 @@ namespace Crawlstone.Engine.Extraction;
 public interface IModelSettings
 {
     /// <summary>
-    /// The settings of the caller's model; ones that name none leave the caller without a model.
+    /// The model of the caller, with its owner when it isn't the server's.
     /// <see cref="LlmOptions.ConcurrentPages"/> counts from the server's settings alone.
     /// </summary>
-    ValueTask<LlmOptions> GetAsync(Caller caller, CancellationToken cancellationToken);
+    ValueTask<ModelChoice> GetAsync(Caller caller, CancellationToken cancellationToken);
 }

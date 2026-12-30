@@ -43,7 +43,7 @@ internal sealed partial class PageExtractors(
 
         try
         {
-            await Of(settings).ExtractAsync(TrialPage, TrialQuery, TrialLimit, cancellationToken);
+            await Of(new ModelChoice(settings)).ExtractAsync(TrialPage, TrialQuery, TrialLimit, cancellationToken);
             var seconds = clock.Since(start).TotalSeconds.ToString("0.0", CultureInfo.CurrentCulture);
 
             return new ModelTrialResult(true, $"{settings.Model.Trim()} answered in {seconds} s.");
@@ -60,7 +60,7 @@ internal sealed partial class PageExtractors(
         }
     }
 
-    private PageExtractor Of(LlmOptions settings) => new(connections, calls, settings, clock);
+    private PageExtractor Of(ModelChoice model) => new(connections, calls, model, clock);
 
     // What didn't fit is about a page and a schema nobody here has seen
     private static string SentenceOf(CrawlstoneError error) =>

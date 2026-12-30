@@ -15,6 +15,11 @@ public interface IPageExtractor
     bool IsConfigured { get; }
 
     /// <summary>
+    /// Who brought the model, <c>null</c> for the server's own.
+    /// </summary>
+    string? Owner { get; }
+
+    /// <summary>
     /// Reads values out of the page.
     /// A failure is a <c>CrawlstoneException</c>: <c>llm_unavailable</c>, <c>timeout</c> or <c>unprocessable</c>.
     /// A failure that cost tokens is an <see cref="ExtractionException"/>.

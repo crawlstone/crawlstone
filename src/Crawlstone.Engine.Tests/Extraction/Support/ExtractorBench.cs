@@ -28,7 +28,7 @@ internal sealed class ExtractorBench
         var clock = new NetworkClock(time ?? Clock);
         var calls = new ModelCalls(clock, NullLogger<ModelCalls>.Instance);
         Extractor = new PageExtractor(
-            new ModelConnections(Model, Clock), calls, Settings, clock);
+            new ModelConnections(Model, Clock), calls, new ModelChoice(Settings), clock);
     }
 
     public ScriptedChatClient Model { get; } = new();

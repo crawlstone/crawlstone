@@ -120,7 +120,7 @@ public class VisitsTests(JobsFixture fixture) : JobsTestBase(fixture)
         var request = new RequestOptions();
         var room = Service<ModelRoom>();
         var taken = new List<IDisposable>();
-        while (room.TryEnterFromSlowHost() is { } place) taken.Add(place);
+        while (room.TryEnterFromSlowHost(owner: null) is { } place) taken.Add(place);
         using var leaving = CancellationTokenSource.CreateLinkedTokenSource(Ct);
         var first = await Service<HostPace>().EnterAsync(host.Url("/"), request, Ct);
 

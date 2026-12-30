@@ -79,7 +79,8 @@ internal sealed class PageRunner(
         var models = new ModelFormats(await extractors.GetAsync(work.Caller, cancellationToken));
         work = work with
         {
-            AsksModel = models.AskModel(request.Formats)
+            AsksModel = models.AskModel(request.Formats),
+            ModelOwner = models.Owner
         };
 
         if (!mayWait && await HasToWaitAsync(work, request, cancellationToken)) return false;

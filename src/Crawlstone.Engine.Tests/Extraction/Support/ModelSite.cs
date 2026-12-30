@@ -44,7 +44,7 @@ internal sealed class ModelSite : IAsyncDisposable
     public IPageExtractor Extractor => new PageExtractor(
         _services.GetRequiredService<ModelConnections>(),
         _services.GetRequiredService<ModelCalls>(),
-        _services.GetRequiredService<IOptionsMonitor<LlmOptions>>().CurrentValue,
+        new ModelChoice(_services.GetRequiredService<IOptionsMonitor<LlmOptions>>().CurrentValue),
         _services.GetRequiredService<NetworkClock>());
 
     public IServiceProvider Services => _services;

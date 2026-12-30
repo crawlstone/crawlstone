@@ -169,7 +169,7 @@ public abstract class ModelJobsTestBase(ModelFixture fixture) : TestBase(fixture
     {
         var places = Enumerable
             .Range(0, Service<IOptionsMonitor<LlmOptions>>().CurrentValue.PagesOfJobs())
-            .Select(_ => Places.EnterForJobAsync(Ct))
+            .Select(_ => Places.EnterForJobAsync(owner: null, Ct))
             .ToList();
         var all = await Task.WhenAll(places).WaitAsync(Timeouts.Tracked, TimeProvider.System, Ct);
 

@@ -139,7 +139,7 @@ internal sealed partial class Scraper(
     // Before anything is fetched, when nothing would be left without a model. A job has a bound of its own
     private void EnsureRoom(ScrapeRun run)
     {
-        if (!run.IsOfJob && run.Models.AskOnlyModel(run.Request.Formats)) places.EnsureRoom();
+        if (!run.IsOfJob && run.Models.AskOnlyModel(run.Request.Formats)) places.EnsureRoom(run.Models.Owner);
     }
 
     private async Task<PageReading> ReadAsync(
@@ -211,7 +211,7 @@ internal sealed partial class Scraper(
 
         try
         {
-            place = await places.EnterForJobAsync(waiting.Token);
+            place = await places.EnterForJobAsync(run.Models.Owner, waiting.Token);
         }
         catch (OperationCanceledException) when (run.Progress.HasBegun && !cancellationToken.IsCancellationRequested)
         {
@@ -230,14 +230,14 @@ internal sealed partial class Scraper(
         ScrapeRun run, PageText text, TimeSpan within, Deadline deadline)
     {
         // The rest of the page is here, and one more in the line would wait in vain
-        if (!run.Models.AskOnlyModel(run.Request.Formats) && places.FindRefusal() is { } refusal)
+        if (!run.Models.AskOnlyModel(run.Request.Formats) && places.FindRefusal(run.Models.Owner) is { } refusal)
             return ModelFormats.Without(run.Request.Formats, refusal);
 
         using var limit = new Deadline(within, clock, deadline.Token);
 
         try
         {
-            using var place = await places.EnterAsync(limit.Token);
+            using var place = await places.EnterAsync(run.Models.Owner, limit.Token);
 
             return await run.Models.WriteAsync(run.Request.Formats, text, limit.Remaining, deadline.Token);
         }
