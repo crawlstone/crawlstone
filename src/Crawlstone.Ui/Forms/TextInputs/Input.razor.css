@@ -24,6 +24,10 @@
     color: var(--primary-foreground);
 }
 
+.input:hover:not(:disabled) {
+    border-color: var(--muted-foreground);
+}
+
 .input:focus-visible {
     border-color: var(--ring);
 }
@@ -32,7 +36,8 @@
     background: var(--muted);
 }
 
-.input[aria-invalid="true"] {
+.input[aria-invalid="true"],
+.input[aria-invalid="true"]:hover:not(:disabled) {
     border-color: var(--destructive);
 }
 

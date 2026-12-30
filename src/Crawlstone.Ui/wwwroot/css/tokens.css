@@ -59,6 +59,7 @@
     /* Marks what is chosen or under way: a box, a switch, a bar. Amber, dark enough on light surfaces to read */
     --primary: light-dark(var(--amber-700), var(--amber-400));
     --primary-foreground: light-dark(var(--stone-0), var(--stone-950));
+    --primary-hover: color-mix(in oklab, var(--primary) 85%, var(--foreground));
     /* Where one is, or what is chosen: a tint of amber behind amber text */
     --brand-tint: color-mix(in oklab, var(--amber-400) 13%, var(--background));
     --brand-foreground: light-dark(var(--amber-700), var(--amber-300));
@@ -69,7 +70,8 @@
     --secondary: light-dark(var(--stone-100), var(--stone-800));
     --secondary-foreground: var(--foreground);
     --secondary-hover: color-mix(in oklab, var(--secondary) 80%, var(--background));
-    --accent: light-dark(var(--stone-100), var(--stone-800));
+    /* Under the pointer or the arrows: a veil, so it shows on a page, a card, a menu and a hovered row alike */
+    --accent: color-mix(in oklab, var(--foreground) 10%, transparent);
     --accent-foreground: var(--foreground);
     /* Muted text keeps 4.5:1 on every surface, --muted, --accent and --sidebar-accent included */
     --muted: light-dark(var(--stone-100), var(--stone-800));
@@ -93,7 +95,7 @@
 
     --sidebar: var(--background);
     --sidebar-foreground: var(--foreground);
-    --sidebar-accent: light-dark(var(--stone-100), var(--stone-800));
+    --sidebar-accent: var(--accent);
     --sidebar-accent-foreground: var(--foreground);
     --sidebar-active: var(--brand-tint);
     --sidebar-active-foreground: var(--brand-foreground);

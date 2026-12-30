@@ -30,6 +30,10 @@
     color: var(--primary-foreground);
 }
 
+.textarea:hover:not(:disabled) {
+    border-color: var(--muted-foreground);
+}
+
 .textarea:focus-visible {
     border-color: var(--ring);
 }
@@ -38,7 +42,8 @@
     background: var(--muted);
 }
 
-.textarea[aria-invalid="true"] {
+.textarea[aria-invalid="true"],
+.textarea[aria-invalid="true"]:hover:not(:disabled) {
     border-color: var(--destructive);
 }
 

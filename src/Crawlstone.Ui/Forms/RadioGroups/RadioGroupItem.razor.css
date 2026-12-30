@@ -21,6 +21,14 @@
     background: transparent;
     box-shadow: var(--shadow-xs);
     cursor: pointer;
+    transition-property: background-color, border-color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-standard);
+}
+
+.radio-item:hover > .radio-item-control:not(:disabled) {
+    border-color: var(--muted-foreground);
+    background: var(--accent);
 }
 
 .radio-item-control::before {
@@ -37,7 +45,7 @@
     scale: 1;
 }
 
-[role="radiogroup"][aria-invalid="true"] .radio-item-control {
+[role="radiogroup"][aria-invalid="true"] .radio-item > .radio-item-control {
     border-color: var(--destructive);
 }
 
@@ -46,6 +54,7 @@
 }
 
 .radio-item-label {
+    cursor: pointer;
     font-weight: var(--font-medium);
 }
 

@@ -69,7 +69,7 @@
 }
 
 .data-table-row:hover {
-    background: color-mix(in oklab, var(--muted) 50%, transparent);
+    background: color-mix(in oklab, var(--accent) 60%, transparent);
 }
 
 .data-table-cell {
