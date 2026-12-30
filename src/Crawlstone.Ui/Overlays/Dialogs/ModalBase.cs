@@ -8,7 +8,8 @@ namespace Crawlstone.Ui.Overlays.Dialogs;
 
 /// <summary>
 /// Base of <see cref="Dialog"/> and <see cref="Sheet"/>: a modal <c>dialog</c>, open while <see cref="Open"/> is true.
-/// Escape and the close button close it, which raises <see cref="OpenChanged"/> and returns focus to the opener.
+/// Escape, a click outside and the close button close it, which raises <see cref="OpenChanged"/>.
+/// Focus then returns to the opener.
 /// </summary>
 public abstract class ModalBase : UiComponentBase, IAsyncDisposable
 {
@@ -128,7 +129,7 @@ public abstract class ModalBase : UiComponentBase, IAsyncDisposable
         StateHasChanged();
     }
 
-    // The dialog's close event, after Escape, the close button, a false Open or CloseDialogAsync
+    // The dialog's close event, after Escape, a click outside, the close button, a false Open or CloseDialogAsync
     protected async Task OnCloseEventAsync()
     {
         await OnClosedAsync();

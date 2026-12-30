@@ -111,6 +111,7 @@ public class DialogTests : OverlaysTestBase
         // Assert
         cut.Find("button.dialog-close").HasAttribute("disabled").Should().BeTrue();
         cut.Find("dialog").GetAttribute("data-dismissible").Should().Be("false");
+        cut.Find("dialog").GetAttribute("closedby").Should().Be("closerequest");
     }
 
     [Fact]
@@ -124,6 +125,7 @@ public class DialogTests : OverlaysTestBase
         // Assert
         cut.Find("button.dialog-close").HasAttribute("disabled").Should().BeFalse();
         cut.Find("dialog").HasAttribute("data-dismissible").Should().BeFalse();
+        cut.Find("dialog").GetAttribute("closedby").Should().Be("any");
     }
 
     [Fact]

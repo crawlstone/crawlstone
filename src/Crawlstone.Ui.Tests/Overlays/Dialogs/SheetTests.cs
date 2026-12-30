@@ -35,6 +35,7 @@ public class SheetTests : OverlaysTestBase
         cut.Find("h2").TextContent.Should().Be(Overlays.Dialog.Title);
         cut.Find("dialog").GetAttribute("aria-labelledby").Should().Be(cut.Find("h2").Id);
         cut.Find("dialog").GetAttribute("aria-describedby").Should().Be(cut.Find("p").Id);
+        cut.Find("dialog").GetAttribute("closedby").Should().Be("any");
     }
 
     [Fact]

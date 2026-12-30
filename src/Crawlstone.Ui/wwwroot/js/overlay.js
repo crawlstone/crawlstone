@@ -22,12 +22,16 @@ const openedOnArrows = new WeakSet();
 // The dialogs whose cancel event this module watches, so Escape leaves one that holds it open
 const escapeHeld = new WeakSet();
 
+// The dialogs this module closes on a click outside, in a browser that doesn't know closedby
+const closedOnOutsideClick = new WeakSet();
+
 // A modal dialog: top layer, inert page behind it, Escape closes it and focus returns to the opener. The browser
 // focuses an autofocus element or the first focusable one, which may be a scroll container: focus moves on to a control
 export function showModal(dialog) {
     if (!dialog || dialog.open) return;
 
     holdEscapeWhileNotDismissible(dialog);
+    if (!("closedBy" in HTMLDialogElement.prototype)) closeOnOutsideClick(dialog);
     dialog.showModal();
     if (!isOnControl(dialog)) firstControlIn(dialog)?.focus();
 }
@@ -121,6 +125,30 @@ function holdEscapeWhileNotDismissible(dialog) {
     dialog.addEventListener("cancel", event => {
         if (dialog.dataset.dismissible === "false" || dialog.dataset.dismissible === "ask") event.preventDefault();
     });
+}
+
+// What closedby="any" does natively, for Safari before 27.3: a press that begins and ends on the backdrop asks the
+// dialog to close as Escape does. Selecting text from the inside to the outside closes nothing
+function closeOnOutsideClick(dialog) {
+    if (closedOnOutsideClick.has(dialog)) return;
+    closedOnOutsideClick.add(dialog);
+
+    let beganOutside = false;
+    dialog.addEventListener("pointerdown", event => beganOutside = isOnBackdrop(dialog, event));
+    dialog.addEventListener("click", event => {
+        if (!beganOutside || !isOnBackdrop(dialog, event) || dialog.getAttribute("closedby") !== "any") return;
+
+        beganOutside = false;
+        if (dialog.dispatchEvent(new Event("cancel", { cancelable: true }))) dialog.close();
+    });
+}
+
+function isOnBackdrop(dialog, event) {
+    const box = dialog.getBoundingClientRect();
+    const inside = event.clientX >= box.left && event.clientX <= box.right
+        && event.clientY >= box.top && event.clientY <= box.bottom;
+
+    return event.target === dialog && !inside;
 }
 
 // Escape hides a tooltip the pointer shows, which keyboard focus elsewhere cannot reach (WCAG 1.4.13), and the hint

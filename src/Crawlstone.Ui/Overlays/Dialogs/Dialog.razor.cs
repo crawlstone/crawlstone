@@ -18,14 +18,16 @@ public partial class Dialog() : ModalBase("dialog")
     public bool FocusClose { get; set; }
 
     /// <summary>
-    /// Whether Escape and the close button can close the dialog; set it <c>false</c> while the dialog's action runs.
+    /// Whether Escape, a click outside and the close button can close the dialog.
+    /// Set it <c>false</c> while the dialog's action runs.
     /// If the browser closes it anyway, keeping <see cref="ModalBase.Open"/> declines the close.
     /// </summary>
     [Parameter]
     public bool Dismissible { get; set; } = true;
 
     /// <summary>
-    /// Raised by Escape and the close button, which leave the dialog open; for a form with changes to keep.
+    /// Raised by Escape, a click outside and the close button, which leave the dialog open.
+    /// It is for a form with changes to keep.
     /// The page closes it by turning <see cref="ModalBase.Open"/> false, after asking first when it has changes.
     /// </summary>
     [Parameter]
@@ -41,6 +43,12 @@ public partial class Dialog() : ModalBase("dialog")
             (true, true) => "ask",
             _ => null
         };
+
+    // A click outside asks as Escape does, through the cancel event; while the action runs it does nothing
+    private string ClosedBy =>
+        Dismissible
+            ? "any"
+            : "closerequest";
 
     // The browser closes the dialog itself unless the page asks first
     private string? CloseCommand =>
