@@ -1,160 +1,46 @@
-@* Scrapes, crawls and searches as the signed-in person. The page's address holds the request, but opening one never
-   runs it: a link somebody sends must not make Crawlstone visit a site. *@
+@* Scrapes, crawls and searches as the signed-in person *@
 @page "/playground"
+@using Crawlstone.Dashboard.Components.Playground
+@using Crawlstone.Dashboard.Playground
+@using Crawlstone.Dashboard.Playground.Runs
+@using Crawlstone.Engine.Extraction
 @using Crawlstone.Engine.Infrastructure.Security.Authentication
-@using Crawlstone.Engine.Infrastructure.Security.Callers
-@using Crawlstone.Engine.Jobs.Results
-@using Microsoft.JSInterop
-@implements IAsyncDisposable
 
 <PageHeader Title="Playground" Hidden="true" />
 
-@if (_isTooLong)
+@if (_runs is { } runs)
 {
-    <p class="text-secondary text-muted" role="status">
-        This request is too long for the page's address. Reloading the page loses it.
-    </p>
-}
-
-@if (_caller is { } caller)
-{
-    <div class="playground">
-        <Tabs Label="What to try" Value="@_tab.ToString()" ValueChanged="ShowTabAsync">
-            <TabItem Value="@nameof(PlaygroundTab.Scrape)" Title="Scrape" Icon="IconName.FileText" Class="tab-scrape">
-                <ScrapePane @key="_scrape" Draft="_scrape" Run="_scrapeRun" Caller="caller" OnChanged="ChangedAsync" />
-            </TabItem>
-            <TabItem Value="@nameof(PlaygroundTab.Crawl)" Title="Crawl" Icon="IconName.Layers" Class="tab-crawl">
-                <CrawlPane @key="_crawl" Draft="_crawl" Run="_crawlRun" Caller="caller" OnChanged="ChangedAsync"
-                           OnStarted="ShowJobAsync" />
-            </TabItem>
-            <TabItem Value="@nameof(PlaygroundTab.Search)" Title="Search" Icon="IconName.Search" Class="tab-search">
-                <SearchPane @key="_search" Draft="_search" Run="_searchRun" Caller="caller" OnChanged="ChangedAsync"
-                            OnScrape="ScrapeHitAsync" />
-            </TabItem>
-        </Tabs>
-    </div>
+    <PlaygroundBoard Host="_host" Runs="runs" />
 }
 
 @code {
-    private static readonly TimeSpan WritingPause = TimeSpan.FromMilliseconds(400);
+    private const string ModelSettings = "/settings/language-model";
 
-    private FilterAddress _address = null!;
+    private PlaygroundHost _host = null!;
 
-    private PlaygroundRun<ScrapeResult> _scrapeRun = null!;
+    private IPlaygroundRuns? _runs;
 
-    private PlaygroundRun<AnsweredSearch> _searchRun = null!;
+    [Inject]
+    private PlaygroundRunner Runner { get; set; } = null!;
 
-    private PlaygroundRun<JobReference> _crawlRun = null!;
-
-    private ScrapeDraft _scrape = new();
-
-    private SearchDraft _search = new();
-
-    private CrawlDraft _crawl = new();
-
-    private PlaygroundTab _tab;
-
-    private Caller? _caller;
-
-    private ITimer? _writing;
-
-    private bool _isTooLong;
-
-    private bool _isLeft;
+    [Inject]
+    private IPageExtractor Extractor { get; set; } = null!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
-    [Inject]
-    private TimeProvider Time { get; set; } = null!;
-
-    [Inject]
-    private ILogger<PlaygroundPage> Logger { get; set; } = null!;
-
-    [Inject]
-    private IJSRuntime JS { get; set; } = null!;
-
     [CascadingParameter]
     private Task<AuthenticationState> Authentication { get; set; } = null!;
 
-    private PageFocus Focus => field ??= new(JS);
-
-    protected override Task OnAfterRenderAsync(bool firstRender) => Focus.ApplyAsync();
-
     protected override async Task OnInitializedAsync()
     {
-        _address = new FilterAddress(Navigation, JS, Time);
-        _scrapeRun = new PlaygroundRun<ScrapeResult>(InvokeAsync, StateHasChanged, Time, Logger);
-        _searchRun = new PlaygroundRun<AnsweredSearch>(InvokeAsync, StateHasChanged, Time, Logger);
-        _crawlRun = new PlaygroundRun<JobReference>(InvokeAsync, StateHasChanged, Time, Logger);
-        Load(new Uri(Navigation.Uri));
-        Navigation.LocationChanged += FollowAddress;
-
-        var state = await Authentication;
-        _caller = state.User.Caller;
-    }
-
-    // "New scrape", the way back or a link within the dashboard, while the page is already open
-    private void FollowAddress(object? sender, LocationChangedEventArgs args)
-    {
-        var address = new Uri(args.Location);
-        if (address.AbsolutePath != PlaygroundAddress.Path || IsOwn(args.Location)) return;
-
-        _ = InvokeAsync(() =>
+        _host = new PlaygroundHost(new Uri(Navigation.BaseUri))
         {
-            StopWriting();
-            Load(address);
-            Focus.Request(PageFocus.MainField);
-            StateHasChanged();
-        });
-    }
-
-    private Task ShowTabAsync(string name)
-    {
-        _tab = Enum.Parse<PlaygroundTab>(name);
-        return WriteAddressAsync();
-    }
-
-    // A step of its own in the history, so the way back leads to the hits
-    private Task ScrapeHitAsync(string address)
-    {
-        _tab = PlaygroundTab.Scrape;
-        _scrape = new ScrapeDraft
-        {
-            Url = address
+            HasModel = Extractor.IsConfigured,
+            ModelSettings = ModelSettings
         };
 
-        _scrapeRun.Clear();
-        Focus.Request(PageFocus.MainField);
-        return WriteAddressAsync(isStep: true);
-    }
-
-    // The address first, so the way back leads to the request as it was sent
-    private async Task ShowJobAsync(Guid id)
-    {
-        await WriteAddressAsync();
-        await _address.GoToAsync($"/jobs/{id}");
-    }
-
-    // Once the typing pauses: each write is a navigation
-    private Task ChangedAsync()
-    {
-        StopWriting();
-        _writing = Time.CreateTimer(
-            _ => _ = InvokeAsync(() => WriteAddressAsync()), state: null, WritingPause, Timeout.InfiniteTimeSpan);
-
-        return Task.CompletedTask;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        _isLeft = true;
-        Navigation.LocationChanged -= FollowAddress;
-        StopWriting();
-        _scrapeRun?.Dispose();
-        _searchRun?.Dispose();
-        _crawlRun?.Dispose();
-        if (_address is not null) await _address.DisposeAsync();
-        await Focus.DisposeAsync();
+        var state = await Authentication;
+        _runs = Runner.For(state.User.Caller);
     }
 }

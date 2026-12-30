@@ -1,5 +1,5 @@
 using System.Reflection;
-using Crawlstone.Common.LiveData;
+using Crawlstone.Dashboard.LiveData;
 using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Tests.Common.LiveData.Support;
 using Crawlstone.Tests.Testing.Design.DataDisplay;

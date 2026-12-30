@@ -1,4 +1,4 @@
-using Crawlstone.Components.Jobs;
+using Crawlstone.Dashboard.Components.Jobs;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Jobs;
@@ -41,6 +41,7 @@ public class JobPagesTableTests : ComponentTestBase
         // Arrange
         _jobs.Pages.Add(Waiting);
         var cut = Render<JobPagesTable>(parameters => parameters
+            .Add(table => table.Detail, _jobs)
             .Add(table => table.JobId, JobId)
             .Add(table => table.State, state)
             .Add(table => table.IsRunning, true)
@@ -86,7 +87,9 @@ public class JobPagesTableTests : ComponentTestBase
         });
 
         // Act
-        var cut = Render<JobPagesTable>(parameters => parameters.Add(table => table.JobId, JobId));
+        var cut = Render<JobPagesTable>(parameters => parameters
+            .Add(table => table.Detail, _jobs)
+            .Add(table => table.JobId, JobId));
         cut.WaitForElement(".job-page-open");
 
         // Assert
@@ -99,6 +102,7 @@ public class JobPagesTableTests : ComponentTestBase
         // Arrange
         _jobs.Pages.Add(Waiting);
         var cut = Render<JobPagesTable>(parameters => parameters
+            .Add(table => table.Detail, _jobs)
             .Add(table => table.JobId, JobId)
             .Add(table => table.State, JobPageState.Pending)
             .Add(table => table.IsRunning, true)

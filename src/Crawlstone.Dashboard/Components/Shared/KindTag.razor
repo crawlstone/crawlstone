@@ -1,0 +1,10 @@
+@* What was asked for, in the color and with the icon it has on every page *@
+@using Crawlstone.Dashboard.Formats
+@using Crawlstone.Engine.Activity.Log
+
+<Tag Hue="Kind.Hue" Icon="Kind.Icon" title="@Kind.Label">@Kind.Label</Tag>
+
+@code {
+    [Parameter, EditorRequired]
+    public RequestKind Kind { get; set; }
+}

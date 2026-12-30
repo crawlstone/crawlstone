@@ -1,4 +1,4 @@
-using Crawlstone.Common.Formats;
+using Crawlstone.Dashboard.Formats;
 using Crawlstone.Components.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Activity.Summary;
@@ -46,7 +46,7 @@ public class ActivityPageTests : ActivityPageTestBase
 
         // Assert
         cut.FindAll(".activity-starts a").Select(link => link.GetAttribute("href"))
-            .Should().Equal("/playground", "/playground?tab=search", "/playground?tab=crawl");
+            .Should().Equal("./playground", "./playground?tab=search", "./playground?tab=crawl");
         cut.FindAll(".activity-quiet").Select(words => words.TextContent.Trim())
             .Should().Equal("No job is running. Open all jobs", "Nothing failed.");
     }
@@ -131,7 +131,7 @@ public class ActivityPageTests : ActivityPageTestBase
 
         // Assert
         cut.Find(".activity-failures a").GetAttribute("href")
-            .Should().Be("/request-log?range=24h&outcome=failed&error=timeout&host=shop.example");
+            .Should().Be("./request-log?range=24h&outcome=failed&error=timeout&host=shop.example");
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public class ActivityPageTests : ActivityPageTestBase
 
         // Assert
         cut.Find(".activity-failures a").GetAttribute("href")
-            .Should().Be("/request-log?range=24h&outcome=failed&error=timeout&nohost=true");
+            .Should().Be("./request-log?range=24h&outcome=failed&error=timeout&nohost=true");
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class ActivityPageTests : ActivityPageTestBase
 
         // Assert
         cut.Find(".activity-jobs").TextContent.Should().Contain("74 of 128 pages");
-        cut.Find(".activity-jobs a").GetAttribute("href").Should().Be($"/jobs/{job.Id}");
+        cut.Find(".activity-jobs a").GetAttribute("href").Should().Be($"./jobs/{job.Id}");
         cut.Find(".activity-notice a").GetAttribute("href").Should().Be("/proxies");
     }
 

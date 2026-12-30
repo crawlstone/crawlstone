@@ -4,8 +4,8 @@ using Crawlstone.Engine.Infrastructure.Json;
 using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Search.Requests;
-using Crawlstone.Playground.Drafts;
-using Crawlstone.Playground.Snippets;
+using Crawlstone.Dashboard.Playground.Drafts;
+using Crawlstone.Dashboard.Playground.Snippets;
 using Crawlstone.Tests.Components.Playground.Support;
 
 namespace Crawlstone.Tests.Playground.Snippets;

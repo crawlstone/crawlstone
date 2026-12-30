@@ -1,4 +1,4 @@
-using Crawlstone.Common.Formats;
+using Crawlstone.Dashboard.Formats;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.Fetch.Ladder;
 using Crawlstone.Engine.Infrastructure.Errors;

@@ -1,185 +1,34 @@
-@* One job: what was asked, how far it is, its pages and webhook, and cancel or run again. *@
 @page "/jobs/{id}"
-@using Crawlstone.Engine.Infrastructure.LiveData
+@using Crawlstone.Dashboard.Components.Jobs
 @using Crawlstone.Engine.Infrastructure.Security.Authentication
 @using Crawlstone.Engine.Infrastructure.Security.Callers
+@using Crawlstone.Engine.Jobs
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.JSInterop
-@implements IAsyncDisposable
 
-@if (_state is LoadState.Forbidden)
+@if (_isForbidden)
 {
     <PageHeader Title="Job" />
     <EmptyState Icon="IconName.Lock" Text="You don't have access to jobs.">
         <Action><a href="/">Go to the start page</a></Action>
     </EmptyState>
 }
-else if (_state is LoadState.Loading)
+else if (_caller is { } caller)
 {
-    <PageHeader Title="Job" />
-    <div class="job-loading" role="status" aria-label="Loading the job">
-        <Skeleton />
-        <Skeleton />
-        <Skeleton />
-    </div>
-}
-else if (_state is LoadState.Failed)
-{
-    <PageHeader Title="Job" />
-    <EmptyState Icon="IconName.TriangleExclamationPoint" Text="The job couldn't be read." role="alert">
-        <Action>
-            <Button Variant="ButtonVariant.Outline" OnClick="RetryAsync">Try again</Button>
-        </Action>
-    </EmptyState>
-}
-else if (_state is LoadState.Missing || _job is null)
-{
-    <PageHeader Title="Job" />
-    <EmptyState Text="@(_hadJob ? "This job no longer exists." : "There is no such job.")">
-        <Action><a href="/jobs">Show all jobs</a></Action>
-    </EmptyState>
-}
-else
-{
-    var job = _job;
-    <PageHeader Title="@TitleOf(job)">
-        <Actions>
-            @* One element whose words change, so a dialog can give focus back to it *@
-            <Button Variant="ButtonVariant.Outline" OnClick="() => Act(job)">
-                @(job.IsRunning ? "Cancel job" : "Run again")
-            </Button>
-            <DropdownMenu Items="Overflow">
-                <Trigger>
-                    <IconButton Icon="IconName.Ellipsis" Label="More actions" Variant="ButtonVariant.Outline"
-                                @attributes="context" />
-                </Trigger>
-            </DropdownMenu>
-        </Actions>
-    </PageHeader>
-
-    <div class="job">
-        <section class="job-head" aria-label="About this job">
-            <p class="job-started">
-                <StatusDot Tone="JobWords.ToneOf(job.Status)">@job.Status.Label</StatusDot>
-                <span>@StartedBy(job) <RelativeTime At="job.StartedAt" /></span>
-                <KindTag Kind="job.Kind.Request" />
-            </p>
-            @if (AskedWords.Of(job.Kind, job.Request) is { Count: > 0 } asked)
-            {
-                <p class="job-asked">@string.Join(' ', asked)</p>
-            }
-            <details class="job-request">
-                <summary>Request as JSON</summary>
-                <CodeBlock Language="JSON" Syntax="CodeSyntax.Json" Code="@JsonLines.Of(job.Request)" LineNumbers="false" />
-            </details>
-        </section>
-
-        <section class="job-progress" aria-label="Progress">
-            @if (job.IsRunning || job.Total > 0)
-            {
-                <Progress Label="Pages done" Max="job.Total" Value="job.Completed + job.Failed"
-                          ValueText="@($"{job.Completed + job.Failed:N0} of {job.Total:N0} pages")" />
-            }
-            <p class="job-progress-words">@ProgressWords.Of(job)</p>
-            <JobWarningList Warnings="job.Warnings" />
-            @if (!job.IsRunning && job.ExpiresAt is { } expires && !job.IsExpired)
-            {
-                <p class="text-secondary">Results are deleted <RelativeTime At="expires" />.</p>
-            }
-            <p class="sr-only" role="status" aria-live="polite">@_announcement</p>
-        </section>
-
-        @if (job.IsExpired)
-        {
-            <section class="job-expired" aria-label="Pages">
-                <p>
-                    The pages of this job were deleted <RelativeTime At="job.ExpiresAt!.Value" />.
-                    The counts stay.
-                </p>
-            </section>
-        }
-        else
-        {
-            <JobPagesTable @key="job.Id" JobId="job.Id" State="ChosenState" IsRunning="job.IsRunning"
-                           StateChosen="ChooseStateAsync" OnOpen="Open" Host="@job.Host" />
-        }
-
-        @if (job.HasWebhook && !job.IsExpired)
-        {
-            @if (_deliveries is { } deliveries)
-            {
-                <JobDeliveries List="deliveries" />
-            }
-            else if (_deliveriesFailed)
-            {
-                <p role="alert">The webhook deliveries couldn't be read.</p>
-            }
-        }
-    </div>
-
-    <JobPageSheet @key="(job.Id, 1)" JobId="job.Id" Row="_opened" Revision="_revision" IsExpired="job.IsExpired"
-                  Closed="() => _opened = null" />
-    <CancelJobDialog @key="(job.Id, 2)" Job="job" @bind-Open="_cancelling" Confirmed="CancelAsync" />
-    <RunAgainDialog @key="(job.Id, 3)" JobId="job.Id" Caller="_caller!" @bind-Open="_running" Started="ShowStartedAsync" />
+    <JobBoard Detail="Detail" Caller="caller" Id="@Id">
+        <Head Context="head"><PageHeader Title="@head.Title" Actions="head.Actions" /></Head>
+    </JobBoard>
 }
 
 @code {
-    private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
-
-    private CancellationTokenSource _shown = new();
-
-    private LiveRefresh? _live;
-
-    private ITimer? _expiry;
-
-    private FilterAddress _address = null!;
-
-    private string? _shownId;
-
-    private Guid _jobId;
-
     private Caller? _caller;
 
-    private LoadState _state = LoadState.Loading;
-
-    private JobDetails? _job;
-
-    private DeliveryList? _deliveries;
-
-    private bool _deliveriesFailed;
-
-    private bool _hadJob;
-
-    private JobPageRow? _opened;
-
-    private bool _cancelling;
-
-    private bool _running;
-
-    private int _revision;
-
-    private string _announcement = "";
+    private bool _isForbidden;
 
     [Inject]
     private IJobDetail Detail { get; set; } = null!;
 
     [Inject]
-    private ILiveFeed Feed { get; set; } = null!;
-
-    [Inject]
-    private TimeProvider Time { get; set; } = null!;
-
-    [Inject]
-    private NavigationManager Navigation { get; set; } = null!;
-
-    [Inject]
     private IAuthorizationService Authorization { get; set; } = null!;
-
-    [Inject]
-    private ToastService Toasts { get; set; } = null!;
-
-    [Inject]
-    private IJSRuntime JS { get; set; } = null!;
 
     [CascadingParameter]
     private Task<AuthenticationState>? Authentication { get; set; }
@@ -187,116 +36,14 @@ else
     [Parameter]
     public string? Id { get; set; }
 
-    [SupplyParameterFromQuery(Name = "state")]
-    private string? State { get; set; }
-
-    private JobPageState? ChosenState =>
-        Enum.TryParse<JobPageState>(State, ignoreCase: true, out var state) && Enum.IsDefined(state)
-            ? state
-            : null;
-
-    private IReadOnlyList<DropdownMenuEntry> Overflow =>
-    [
-        new DropdownMenuItem("Copy job ID", IconName.Copy, OnSelect: EventCallback.Factory.Create(this, CopyIdAsync))
-    ];
-
-    protected override void OnInitialized() => _address = new FilterAddress(Navigation, JS, Time);
-
+    // Again for each job, since somebody may have lost their access meanwhile
     protected override async Task OnParametersSetAsync()
     {
-        if (Id == _shownId) return;
+        var user = Authentication is null ? null : (await Authentication).User;
+        var isAllowed = user is not null
+            && (await Authorization.AuthorizeAsync(user, SignInPolicies.Dashboard)).Succeeded;
 
-        Reset();
-        _shownId = Id;
-        var shown = _shown;
-
-        var user = await FindAllowedUserAsync();
-        if (shown != _shown) return;
-
-        if (user is null)
-        {
-            _state = LoadState.Forbidden;
-            return;
-        }
-
-        _caller = user.Caller;
-        if (!Guid.TryParse(Id, out _jobId))
-        {
-            _state = LoadState.Missing;
-            return;
-        }
-
-        var topic = LiveTopics.Job(_jobId);
-        _live = new LiveRefresh(Feed, Time, Interval, ct => InvokeAsync(() => RefreshAsync(ct)), topic);
-        await LoadAsync();
-    }
-
-    private async Task RetryAsync()
-    {
-        _state = LoadState.Loading;
-        await LoadAsync();
-    }
-
-    private async Task CancelAsync()
-    {
-        var shown = _shown;
-        var status = await Detail.CancelAsync(_jobId, _caller!, shown.Token);
-        if (shown != _shown) return;
-
-        _cancelling = false;
-        Toasts.Show(status switch
-        {
-            JobStatus.Cancelled => "Job cancelled",
-            null => "The job no longer exists",
-            _ => "The job had already ended"
-        });
-        // The cancel is through: the dialog closes now, and a read that fails is none of its business
-        StateHasChanged();
-        await LoadAsync();
-    }
-
-    private void Act(JobDetails job)
-    {
-        if (job.IsRunning) _cancelling = true;
-        else _running = true;
-    }
-
-    // Not for somebody who has left meanwhile
-    private async Task ShowStartedAsync(Guid id)
-    {
-        _running = false;
-        Toasts.Show("Job started");
-        await _address.GoToAsync($"/jobs/{id}");
-    }
-
-    private void Open(JobPageRow row) => _opened = row;
-
-    private Task ChooseStateAsync(JobPageState? state) =>
-        _address.SetAsync("state", state?.ToString().ToLowerInvariant());
-
-    private async Task CopyIdAsync()
-    {
-        await using var clipboard = new ClipboardModule(JS);
-        var copied = await clipboard.WriteTextAsync(_jobId.ToString());
-        Toasts.Show(copied ? "Job ID copied" : "The job ID couldn't be copied");
-    }
-
-    private static string TitleOf(JobDetails job) =>
-        $"{job.Kind.Label} of {JobWords.NameOf(job.Kind, job.Url, job.Host)}";
-
-    private static string StartedBy(JobDetails job) =>
-        job.StartedBy is { } by
-            ? $"Started {(job.StartedWithKey ? "with the API key" : "by")} {by}"
-            : "Started";
-
-    public async ValueTask DisposeAsync()
-    {
-        // A read that ends from here on is no longer the newest, or it would start `_expiry` for a page that is gone
-        _reads++;
-        _live?.Dispose();
-        _expiry?.Dispose();
-        await _shown.CancelAsync();
-        _shown.Dispose();
-        if (_address is not null) await _address.DisposeAsync();
+        _isForbidden = !isAllowed;
+        _caller = isAllowed ? user!.Caller : null;
     }
 }

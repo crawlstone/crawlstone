@@ -2,7 +2,7 @@ using Crawlstone.Components.Playground;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape.Files;
 using Crawlstone.Engine.Scrape.Results;
-using Crawlstone.Playground.Results;
+using Crawlstone.Dashboard.Playground.Results;
 using Crawlstone.Tests.Components.Playground.Support;
 
 namespace Crawlstone.Tests.Components.Playground;

@@ -12,7 +12,8 @@ Dashboard ───► Blazor pages ─────┤       └─────�
 ```
 
 `Crawlstone.Engine` is the backend as a library. `Crawlstone` hosts it together with the dashboard, in one process and
-without HTTP between them. Slices depend in one direction, listed in `FeatureLayers.cs` and held by a test.
+without HTTP between them. `Crawlstone.Dashboard` has the pages another host of the Engine shows too. Slices depend in one
+direction, listed in `FeatureLayers.cs` and held by a test.
 
 ## How a page is fetched
 

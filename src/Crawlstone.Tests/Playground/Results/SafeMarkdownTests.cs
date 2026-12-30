@@ -1,6 +1,6 @@
 using System.Text;
 using AngleSharp.Html.Parser;
-using Crawlstone.Playground.Results;
+using Crawlstone.Dashboard.Playground.Results;
 
 namespace Crawlstone.Tests.Playground.Results;
 

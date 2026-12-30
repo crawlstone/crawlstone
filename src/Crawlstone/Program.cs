@@ -1,7 +1,7 @@
 using Crawlstone.Accounts;
 using Crawlstone.Common.Dashboard;
 using Crawlstone.Engine;
-using Crawlstone.Playground;
+using Crawlstone.Dashboard.Playground;
 using Crawlstone.Security;
 using JasperFx;
 

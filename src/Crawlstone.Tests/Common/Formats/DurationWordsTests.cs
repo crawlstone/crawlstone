@@ -1,4 +1,4 @@
-using Crawlstone.Common.Formats;
+using Crawlstone.Dashboard.Formats;
 
 namespace Crawlstone.Tests.Common.Formats;
 

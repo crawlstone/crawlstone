@@ -1,0 +1,111 @@
+@using Crawlstone.Dashboard.Formats
+
+<dl class="job-facts">
+    <dt>State</dt>
+    <dd><StatusDot Tone="PageLooks.ToneOf(Content.Page)">@Content.Page.State.Label</StatusDot></dd>
+    <dt>Address</dt>
+    <dd class="job-facts-address">
+        <a href="@Content.Page.Url.AbsoluteUri" target="_blank" rel="noopener noreferrer">
+            @Content.Page.Url.AbsoluteUri
+        </a>
+    </dd>
+    @if (Content.Title is { Length: > 0 } title)
+    {
+        <dt>Title</dt>
+        <dd>@title</dd>
+    }
+    @if (Content.Page.StatusCode is { } status)
+    {
+        <dt>Site's answer</dt>
+        <dd>HTTP @status</dd>
+    }
+    @if (FetchWords.Of(Content.Page.Rung, Content.Page.IsFromCache) is { } fetchedBy)
+    {
+        <dt>Fetched</dt>
+        <dd>@fetchedBy</dd>
+    }
+    @if (Content.Page.DurationMs is { } duration)
+    {
+        <dt>Duration</dt>
+        <dd>@DurationWords.Of(duration)</dd>
+    }
+    @if (Content.FetchedAt is { } fetched)
+    {
+        <dt>When</dt>
+        <dd><RelativeTime At="fetched" /></dd>
+    }
+</dl>
+
+@if (PageProblems.Of(Content.Page) is { } problem)
+{
+    <p class="job-facts-problem">@problem</p>
+}
+
+@if (Content.IsContentGone)
+{
+    <p class="job-facts-note text-secondary">What this page brought was deleted.</p>
+}
+
+@foreach (var warning in Content.Warnings)
+{
+    <p class="job-facts-note text-secondary">@warning</p>
+}
+
+@foreach (var (index, screenshot) in Content.Screenshots.Index())
+{
+    <section class="job-sheet-section">
+        <h3>@(Content.Screenshots.Count > 1 ? $"Screenshot {index + 1}" : "Screenshot")</h3>
+        <a href="@screenshot" target="_blank" rel="noopener noreferrer">
+            <img class="job-screenshot" src="@screenshot" alt="Screenshot of the page" loading="lazy" />
+        </a>
+    </section>
+}
+
+@foreach (var (index, pdf) in Content.Pdfs.Index())
+{
+    <p><a href="@pdf" rel="noopener noreferrer">@(Content.Pdfs.Count > 1 ? $"Download PDF {index + 1}" : "Download PDF")</a></p>
+}
+
+@foreach (var text in Content.Texts)
+{
+    var (language, syntax) = CodeOf(text.Language);
+    <section class="job-sheet-section" @key="text.Title">
+        <h3>@text.Title</h3>
+        @if (text.IsCut)
+        {
+            <p class="text-secondary">Cut off after @JobDetail.MostCharacters.ToString("N0") characters.</p>
+        }
+        <CodeBlock Language="@language" Syntax="syntax" Code="@text.Text" LineNumbers="false" />
+    </section>
+}
+
+@if (Content.Links.Count > 0)
+{
+    <section class="job-sheet-section">
+        <h3>Links</h3>
+        @if (Content.LinkCount > Content.Links.Count)
+        {
+            <p class="text-secondary">Shows @Content.Links.Count.ToString("N0") of @Content.LinkCount.ToString("N0").</p>
+        }
+        <ul class="job-links">
+            @foreach (var link in Content.Links)
+            {
+                <li><a href="@link.AbsoluteUri" target="_blank" rel="noopener noreferrer">@link.AbsoluteUri</a></li>
+            }
+        </ul>
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public JobPageContent Content { get; set; } = null!;
+
+    private static (string Name, CodeSyntax Syntax) CodeOf(string language) =>
+        language switch
+        {
+            "json" => ("JSON", CodeSyntax.Json),
+            "html" => ("HTML", CodeSyntax.Html),
+            "markdown" => ("Markdown", CodeSyntax.Markdown),
+            _ => (language, CodeSyntax.None)
+        };
+}

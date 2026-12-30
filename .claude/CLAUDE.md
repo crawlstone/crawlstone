@@ -58,6 +58,8 @@ src/Crawlstone/                the one host: the Engine plus the dashboard
   <Slice>/                     the rest of a slice's C#
   Common/<Folder>/             what serves the whole app
   Security/                    sign-in, policies, the routes that need no session
+src/Crawlstone.Dashboard/      the playground, activity, request log and jobs, for every host of the Engine
+  Components/<Slice>/          its boards: a page without its route, its data comes in as parameters
 src/Crawlstone.Ui/             the design system, no app logic
 src/<Project>.Tests/           mirrors its project; test projects never reference each other
 build/                         the Fallout build: Components/ has the targets, Workflows/ what GitHub runs
@@ -77,6 +79,9 @@ scripts/qa/                    scripts that check the running app in a browser; 
   Marten types and Wolverine rules, and a line in the Engine's `EngineConfiguration.cs`. Copy `Status`.
 - **A new page** is a `@page` component in `Components/<Slice>/`, with an entry in `Common/Navigation/NavEntries.cs` if
   the sidebar shows it.
+- **A board** of `Crawlstone.Dashboard` takes what it reads as a parameter, never by injection, since another host shows
+  each customer only their own. It links to other pages as `./jobs`, because a host may lie below a path. The page in
+  `src/Crawlstone/Components/` has the route, the rights and the Engine's readers.
 - **A new test** goes to `Crawlstone.Engine.Tests` when it is about a key, an API or a service, to
   `Crawlstone.Ui.Tests` for a design system component, and to `Crawlstone.Tests` for a page, a session or the whole
   product. `Crawlstone.Tests` mirrors the dashboard's folders; its `Infrastructure/` tests the Engine's. Two projects
@@ -151,7 +156,7 @@ elsewhere, as in a feature's tests or pages, read it yourself:
 | jobs, crawls, webhooks | `src/Crawlstone.Engine/Jobs/CLAUDE.md`, for addresses and sitemaps `Map/CLAUDE.md` |
 | `/v2`, search, the language model, settings | `CLAUDE.md` in `Firecrawl`, `Search`, `Extraction`, `Settings` |
 | the build, workflows | `build/CLAUDE.md` |
-| pages, components | `src/Crawlstone/Components/CLAUDE.md`, `src/Crawlstone.Ui/CLAUDE.md` |
+| pages, components, boards | `src/Crawlstone/Components/CLAUDE.md`, `src/Crawlstone.Ui/CLAUDE.md` |
 
 These hold everywhere:
 

@@ -1,7 +1,7 @@
 using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Playground.Drafts;
+using Crawlstone.Dashboard.Playground.Drafts;
 using Crawlstone.Tests.Components.Playground.Support;
 
 namespace Crawlstone.Tests.Playground.Drafts;

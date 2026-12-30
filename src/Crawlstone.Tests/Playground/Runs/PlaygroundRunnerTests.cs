@@ -6,7 +6,7 @@ using Crawlstone.Engine.Jobs.Requests;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Playground.Runs;
+using Crawlstone.Dashboard.Playground.Runs;
 using Crawlstone.Tests.Components.Activity.Support;
 using Crawlstone.Tests.Components.Playground.Support;
 using Crawlstone.Tests.Testing.Data;

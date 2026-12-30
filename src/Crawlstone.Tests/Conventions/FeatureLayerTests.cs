@@ -53,6 +53,8 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone.Engine/Infrastructure/Security/Callers/Sample.cs", "using Crawlstone.Engine.ApiKeys;")]
     [InlineData("src/Crawlstone.Engine/Infrastructure/Critterstack/Nodes/Sample.cs", "using Crawlstone.Engine.Jobs;")]
     [InlineData("src/Crawlstone.Engine/Infrastructure/Telemetry/Sample.cs", "using Crawlstone.Engine.Jobs;")]
+    [InlineData("src/Crawlstone.Dashboard/Components/Jobs/Sample.razor", "@using Crawlstone.Dashboard.Playground.Runs")]
+    [InlineData("src/Crawlstone.Dashboard/Activity/Formats/Sample.cs", "using Crawlstone.Dashboard.Jobs.Formats;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Components.Jobs;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "using Crawlstone.Accounts.Storage;")]
     [InlineData("src/Crawlstone/Security/SignIn/Sample.cs", "var text = Jobs.Formats.JobWords.Of(job);")]
@@ -94,7 +96,9 @@ public class FeatureLayerTests : UnitTestBase
     [InlineData("src/Crawlstone/Components/Pages/Sample.razor", "@using Crawlstone.Components.Jobs")]
     [InlineData("src/Crawlstone/Components/Shared/Sample.razor", "@using Crawlstone.Jobs.Formats")]
     [InlineData("src/Crawlstone/Components/Gallery/Sample.razor", "@using Crawlstone.Playground.Runs")]
-    [InlineData("src/Crawlstone/Program.cs", "using Crawlstone.Playground;")]
+    [InlineData("src/Crawlstone.Dashboard/Components/Playground/Sample.razor", "@using Crawlstone.Dashboard.Jobs.Formats")]
+    [InlineData("src/Crawlstone.Dashboard/Formats/Sample.cs", "using Crawlstone.Engine.Jobs;")]
+    [InlineData("src/Crawlstone/Program.cs", "using Crawlstone.Dashboard.Playground;")]
     [InlineData(
         "src/Crawlstone.Engine/Infrastructure/Blobs/Sample.cs",
         "    public string Content { get; }\n    public int Size => Content.Length;")]

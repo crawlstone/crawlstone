@@ -21,6 +21,16 @@ public class ProjectBoundaryTests : UnitTestBase
     }
 
     [Fact]
+    public void What_Hosts_Share_References_No_Host()
+    {
+        // Act
+        var references = ProjectFiles.ReferencesOf("Crawlstone.Dashboard");
+
+        // Assert
+        references.Should().Equal("Crawlstone.Engine", "Crawlstone.Ui");
+    }
+
+    [Fact]
     public void No_Test_Project_References_Another()
     {
         // Act

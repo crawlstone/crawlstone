@@ -1,5 +1,6 @@
 using Crawlstone.Common.Browser;
 using Crawlstone.Components.Jobs;
+using Crawlstone.Dashboard.Components.Jobs;
 using Crawlstone.Components.Layout;
 using Crawlstone.Components.Settings;
 using Microsoft.AspNetCore.Components;

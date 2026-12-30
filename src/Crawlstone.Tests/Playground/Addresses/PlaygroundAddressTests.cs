@@ -2,8 +2,8 @@ using Crawlstone.Engine.Fetch.Actions;
 using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Fetch.Requests;
 using Crawlstone.Engine.Search.Requests;
-using Crawlstone.Playground.Addresses;
-using Crawlstone.Playground.Drafts;
+using Crawlstone.Dashboard.Playground.Addresses;
+using Crawlstone.Dashboard.Playground.Drafts;
 using Crawlstone.Tests.Components.Playground.Support;
 
 namespace Crawlstone.Tests.Playground.Addresses;
@@ -21,9 +21,9 @@ public class PlaygroundAddressTests : UnitTestBase
         var crawl = Write(new CrawlDraft());
 
         // Assert
-        scrape.Should().Be("/playground");
-        search.Should().Be("/playground?tab=search");
-        crawl.Should().Be("/playground?tab=crawl");
+        scrape.Should().Be("playground");
+        search.Should().Be("playground?tab=search");
+        crawl.Should().Be("playground?tab=crawl");
     }
 
     [Fact]
@@ -160,7 +160,7 @@ public class PlaygroundAddressTests : UnitTestBase
         var address = Write(draft);
 
         // Assert
-        address.Should().Be("/playground");
+        address.Should().Be("playground");
     }
 
     [Fact]
@@ -194,7 +194,7 @@ public class PlaygroundAddressTests : UnitTestBase
 
         // Assert
         isComplete.Should().BeFalse();
-        address.Should().Be("/playground");
+        address.Should().Be("playground");
     }
 
     [Theory]

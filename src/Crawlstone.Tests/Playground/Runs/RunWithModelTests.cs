@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape.Formats;
 using Crawlstone.Engine.Scrape.Requests;
-using Crawlstone.Playground.Runs;
+using Crawlstone.Dashboard.Playground.Runs;
 using Crawlstone.Tests.Components.Playground.Support;
 using Crawlstone.Tests.Testing.Data;
 using Crawlstone.Tests.Testing.Site;

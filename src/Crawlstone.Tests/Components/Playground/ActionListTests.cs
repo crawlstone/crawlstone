@@ -1,4 +1,4 @@
-using Crawlstone.Components.Playground;
+using Crawlstone.Dashboard.Components.Playground;
 using Crawlstone.Tests.Components.Playground.Support;
 
 namespace Crawlstone.Tests.Components.Playground;

@@ -1,4 +1,4 @@
-using Crawlstone.Playground.Drafts;
+using Crawlstone.Dashboard.Playground.Drafts;
 
 namespace Crawlstone.Tests.Playground.Drafts;
 

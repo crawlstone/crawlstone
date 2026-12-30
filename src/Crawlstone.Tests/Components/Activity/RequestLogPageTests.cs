@@ -110,7 +110,7 @@ public class RequestLogPageTests : ActivityPageTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("No requests in this time range."));
-        cut.Find(".empty-state a").GetAttribute("href").Should().Be("/playground");
+        cut.Find(".empty-state a").GetAttribute("href").Should().Be("./playground");
     }
 
     [Fact]
@@ -308,7 +308,7 @@ public class RequestLogPageTests : ActivityPageTestBase
         cut.Find(".sheet-body").TextContent.Should().Contain("No answer in time.");
         cut.Find(".request-target").TextContent.Should().Be(Address);
         cut.Find(".sheet-close").HasAttribute("autofocus").Should().BeTrue();
-        cut.Find(".request-playground").GetAttribute("href").Should().StartWith("/playground?url=https%3A");
+        cut.Find(".request-playground").GetAttribute("href").Should().StartWith("./playground?url=https%3A");
     }
 
     [Fact]

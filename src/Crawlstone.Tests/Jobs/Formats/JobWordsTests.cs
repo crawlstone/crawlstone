@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Jobs.ValueObjects;
-using Crawlstone.Jobs.Formats;
+using Crawlstone.Dashboard.Jobs.Formats;
 using FluentAssertions;
 
 namespace Crawlstone.Tests.Jobs.Formats;

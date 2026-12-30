@@ -15,15 +15,24 @@ public static partial class FeatureLayers
 
     private const string HostComponents = $"{Host}Components/";
 
-    // The host's folders that are no feature; every other one must have a layer
+    // What the host shares with others, with folders as the host's own
+    private const string Shared = "src/Crawlstone.Dashboard/";
+
+    private const string SharedComponents = $"{Shared}Components/";
+
+    // Their folders that are no feature; every other one must have a layer
     private static readonly string[] NoFeature =
     [
         "Common", "Components", "Properties", "Security", "bin", "obj", "wwwroot",
+        "Browser", "Formats", "LiveData",
         "Gallery", "Layout", "Pages", "Shared"
     ];
 
     // The Engine's one folder that is no feature; every other one must have a layer
     private const string EngineShared = "Infrastructure";
+
+    // The deeper ones first, since a file belongs to the first that it lies in
+    private static readonly string[] HostRoots = [HostComponents, Host, SharedComponents, Shared];
 
     private static readonly string[] SharedCode =
     [
@@ -52,7 +61,7 @@ public static partial class FeatureLayers
     [
         .. FoldersIn(Engine)
             .Where(folder => folder != EngineShared)
-            .Concat(FoldersIn(Host).Concat(FoldersIn(HostComponents)))
+            .Concat(HostRoots.SelectMany(FoldersIn))
             .Except(NoFeature)
             .Distinct()
             .Order()
@@ -103,7 +112,8 @@ public static partial class FeatureLayers
 
         var next = match.Groups["next"].Value;
 
-        return !new[] { Engine, Host, HostComponents }
+        return !HostRoots
+            .Append(Engine)
             .Select(root => Path.Combine(TestSources.RepositoryDirectory, root, name, next))
             .Any(path => Directory.Exists(path) || File.Exists($"{path}.cs"));
     }
@@ -143,14 +153,10 @@ public static partial class FeatureLayers
             : null;
     }
 
-    // Components/<Feature>/ and <Feature>/ of the host
+    // Components/<Feature>/ and <Feature>/ of the host and of what it shares
     private static string? HostOwnerOf(string file)
     {
-        var root = file.StartsWith(HostComponents)
-            ? HostComponents
-            : Host;
-
-        if (!file.StartsWith(root)) return null;
+        if (HostRoots.FirstOrDefault(file.StartsWith) is not { } root) return null;
 
         var folder = file[root.Length..].Split('/')[0];
 
@@ -168,7 +174,7 @@ public static partial class FeatureLayers
     private static partial Regex EngineName();
 
     // The host's namespaces: Crawlstone.<Feature> and Components.<Feature>, the latter also without Crawlstone
-    [GeneratedRegex(@"(?<![\w.])(?:Crawlstone\.(?:Components\.)?|Components\.)(?<name>\w+)")]
+    [GeneratedRegex(@"(?<![\w.])(?:Crawlstone\.(?:Dashboard\.)?(?:Components\.)?|Components\.)(?<name>\w+)")]
     private static partial Regex HostName();
 
     [GeneratedRegex(@"^\s*public [\w<>?]+ (?<name>[A-Z]\w+) \{ get;")]

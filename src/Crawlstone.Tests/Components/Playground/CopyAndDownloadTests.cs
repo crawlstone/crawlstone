@@ -1,5 +1,6 @@
 using System.Text;
 using Crawlstone.Components.Playground;
+using Crawlstone.Dashboard.Components.Playground;
 using Crawlstone.Tests.Components.Playground.Support;
 using Crawlstone.Ui.DataDisplay.Code;
 using Crawlstone.Ui.Overlays.Toasts;

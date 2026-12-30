@@ -4,7 +4,7 @@ using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Search;
-using Crawlstone.Playground;
+using Crawlstone.Dashboard.Playground;
 using Crawlstone.Ui.Overlays.Toasts;
 using FluentValidation;
 using Microsoft.AspNetCore.Components;

@@ -1,4 +1,5 @@
 using Crawlstone.Components.Jobs;
+using Crawlstone.Dashboard.Components.Jobs;
 using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Jobs.Views;
@@ -25,7 +26,7 @@ public class JobsPageTests : JobsPageTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Find(".job-link").TextContent.Trim().Should().Be("docs.example/guide"));
-        cut.Find(".job-link").GetAttribute("href").Should().Be($"/jobs/{JobRows.Crawl.Id}");
+        cut.Find(".job-link").GetAttribute("href").Should().Be($"./jobs/{JobRows.Crawl.Id}");
         cut.Find(".job-start").TextContent.Should().Be("start page");
     }
 
@@ -155,7 +156,7 @@ public class JobsPageTests : JobsPageTestBase
 
         // Assert
         cut.WaitForAssertion(() => cut.Markup.Should().Contain("No crawl or batch scrape has been started yet."));
-        cut.Find(".empty-state a").GetAttribute("href").Should().Be("/playground?tab=crawl");
+        cut.Find(".empty-state a").GetAttribute("href").Should().Be("./playground?tab=crawl");
     }
 
     [Fact]

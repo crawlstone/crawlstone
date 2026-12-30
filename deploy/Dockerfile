@@ -9,11 +9,13 @@ WORKDIR /source
 COPY global.json .editorconfig ./
 COPY src/Directory.Build.props src/Directory.Packages.props src/BannedSymbols.txt src/
 COPY src/Crawlstone/Crawlstone.csproj src/Crawlstone/
+COPY src/Crawlstone.Dashboard/Crawlstone.Dashboard.csproj src/Crawlstone.Dashboard/
 COPY src/Crawlstone.Engine/Crawlstone.Engine.csproj src/Crawlstone.Engine/
 COPY src/Crawlstone.Ui/Crawlstone.Ui.csproj src/Crawlstone.Ui/
 RUN dotnet restore src/Crawlstone -r linux-x64
 
 COPY src/Crawlstone/ src/Crawlstone/
+COPY src/Crawlstone.Dashboard/ src/Crawlstone.Dashboard/
 COPY src/Crawlstone.Engine/ src/Crawlstone.Engine/
 COPY src/Crawlstone.Ui/ src/Crawlstone.Ui/
 # `./build.sh Image` sets it from the tag

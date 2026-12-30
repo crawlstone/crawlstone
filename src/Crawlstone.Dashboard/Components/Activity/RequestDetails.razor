@@ -1,0 +1,108 @@
+@using Crawlstone.Dashboard.Formats
+
+<dl class="request-facts">
+    <dt>Time</dt>
+    <dd><RelativeTime At="Record.At" /></dd>
+    <dt>Type</dt>
+    <dd><KindTag Kind="Record.Kind" /></dd>
+    <dt>Result</dt>
+    <dd><StatusDot Tone="ToneOf(Record.Outcome)">@Record.Outcome.Label</StatusDot></dd>
+    <dt>Duration</dt>
+    <dd>@DurationWords.Of(Record.DurationMs)</dd>
+    @if (Record.Tokens is { } tokens && tokens != ModelUsage.None)
+    {
+        <dt>Model tokens</dt>
+        <dd class="request-tokens">@RequestWords.TokensOf(tokens)</dd>
+    }
+    @if (Record.ProxyBytes is { } bytes)
+    {
+        <dt>Proxy traffic</dt>
+        <dd class="request-traffic">@RequestWords.TrafficOf(bytes)</dd>
+    }
+    <dt>Caller</dt>
+    <dd>@Record.CallerName</dd>
+    @if (Record.Fetch?.StatusCode is { } status)
+    {
+        <dt>Site's answer</dt>
+        <dd>HTTP @status</dd>
+    }
+    @if (RequestWords.CacheOf(Record.Fetch?.Cache) is { Length: > 0 } cache)
+    {
+        <dt>Cache</dt>
+        <dd>@cache</dd>
+    }
+    @if (Record.Target is { } target)
+    {
+        <dt>@RequestWords.TargetLabelOf(Record.Kind)</dt>
+        <dd class="request-target">@target</dd>
+    }
+</dl>
+
+@if (Record.ErrorCode is not null)
+{
+    <section class="request-section">
+        <h3>@RequestWords.ReasonOf(Record.ErrorCode)</h3>
+        <p>@Record.ErrorMessage</p>
+    </section>
+}
+
+@if (Record.Fetch is { Attempts.Count: > 0 } fetch)
+{
+    <section class="request-section">
+        <h3>Attempts</h3>
+        <ol class="request-attempts">
+            @foreach (var attempt in fetch.Attempts)
+            {
+                <li>
+                    <StatusDot Tone="ToneOf(attempt.Outcome)">@attempt.Rung.Label</StatusDot>
+                    <p class="text-secondary">
+                        @attempt.Outcome.Label after @DurationWords.Of(attempt.Duration).
+                        @attempt.Reason
+                    </p>
+                </li>
+            }
+        </ol>
+    </section>
+}
+
+@if (Record.Warnings.Count > 0)
+{
+    <section class="request-section">
+        <h3>Warnings</h3>
+        <ul>
+            @foreach (var warning in Record.Warnings)
+            {
+                <li>@warning</li>
+            }
+        </ul>
+    </section>
+}
+
+@if (Record.Options is { } options)
+{
+    <section class="request-section">
+        <h3>Options</h3>
+        <CodeBlock Language="JSON" Syntax="CodeSyntax.Json" Code="@JsonLines.Of(options)" LineNumbers="false" />
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public RequestRecord Record { get; set; } = null!;
+
+    internal static Tone ToneOf(RequestOutcome outcome) =>
+        outcome switch
+        {
+            RequestOutcome.Succeeded => Tone.Success,
+            RequestOutcome.Failed => Tone.Danger,
+            _ => Tone.Neutral
+        };
+
+    private static Tone ToneOf(AttemptOutcome outcome) =>
+        outcome switch
+        {
+            AttemptOutcome.Ok => Tone.Success,
+            AttemptOutcome.Failed => Tone.Danger,
+            _ => Tone.Warning
+        };
+}

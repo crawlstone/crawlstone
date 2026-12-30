@@ -1,4 +1,4 @@
-using Crawlstone.Playground.Runs;
+using Crawlstone.Dashboard.Playground.Runs;
 using Crawlstone.Tests.Components.Playground.Support;
 using Microsoft.Extensions.Logging.Abstractions;
 

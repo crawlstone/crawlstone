@@ -1,5 +1,5 @@
 using Crawlstone.Engine.Jobs.Pages;
-using Crawlstone.Jobs.Formats;
+using Crawlstone.Dashboard.Jobs.Formats;
 using Crawlstone.Ui.Primitives;
 
 namespace Crawlstone.Tests.Jobs.Formats;

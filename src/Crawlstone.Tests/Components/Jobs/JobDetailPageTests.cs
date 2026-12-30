@@ -1,5 +1,6 @@
 using Bunit.TestDoubles;
 using Crawlstone.Components.Jobs;
+using Crawlstone.Dashboard.Components.Jobs;
 using Crawlstone.Engine.Infrastructure.LiveData;
 using Crawlstone.Engine.Jobs;
 using Crawlstone.Engine.Jobs.Pages;
