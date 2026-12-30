@@ -41,7 +41,7 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
         Services.AddSingleton<IScraper>(Scraper);
         Services.AddSingleton<ISearcher>(Searcher);
         Services.AddSingleton<ICrawlStarter>(Crawls);
-        Services.AddSingleton<IPageExtractor>(Extractor);
+        Services.AddSingleton<IPageExtractors>(new StubExtractors(Extractor));
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<ToastService>();
         Services.AddPlayground();

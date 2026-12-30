@@ -59,6 +59,7 @@ a key from the environment protects. Stored values load as the host starts, sinc
 |---|---|
 | Apache-2.0 | Everybody may use it, and there is nothing to protect that a stricter license would. |
 | One instance; limits and the browser pool live in the process | Shared limits cost something on every fetch, for a load one host carries. During a deployment two may overlap: jobs are locked in Postgres, and only the limits count twice for that moment. |
+| The language model is chosen for each caller, through `IModelSettings` | A host with several customers can let each bring their own. The Engine's own choice is the server's model for everyone. |
 | Scrape, search and map are services, not messages | The caller waits for them, so a durable queue adds nothing. |
 | `/v2` uses minimal API with its own JSON reader | Every error, even malformed JSON, needs Firecrawl's shape. |
 | Only `/v2`, and 410 for `/v1` | Firecrawl has shut `/v1` down as well. |

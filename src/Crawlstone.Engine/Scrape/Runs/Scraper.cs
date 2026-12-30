@@ -2,6 +2,7 @@ using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
 using Crawlstone.Engine.ApiKeys;
 using Crawlstone.Engine.Content;
+using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Extraction.Places;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Extraction.Results;
@@ -21,7 +22,7 @@ namespace Crawlstone.Engine.Scrape.Runs;
 // Takes a slot for the page, then without it a place at the model, all within the request's timeout
 internal sealed partial class Scraper(
     RequestLog log, ScrapeSlots slots, ScrapesInProgress running, PageSource pages, IContentReader reader,
-    ResultFiles files, ModelFormats models, ModelPlaces places, NetworkClock clock, ILogger<Scraper> logger)
+    ResultFiles files, IPageExtractors extractors, ModelPlaces places, NetworkClock clock, ILogger<Scraper> logger)
     : IScraper
 {
     private const double ShareOfModels = 0.95;
@@ -35,8 +36,15 @@ internal sealed partial class Scraper(
             Url = TargetUrl.Complete(request.Url)
         };
 
-        return log.RecordAsync(KindOf(request, caller), caller, entry =>
-            ScrapeAsync(new ScrapeRun(target, caller, entry, progress, steps), cancellationToken));
+        return log.RecordAsync(KindOf(request, caller), caller, async entry =>
+        {
+            var run = new ScrapeRun(target, caller, entry, progress, steps)
+            {
+                Models = new ModelFormats(await extractors.GetAsync(caller, cancellationToken))
+            };
+
+            return await ScrapeAsync(run, cancellationToken);
+        });
     }
 
     private static RequestKind KindOf(ScrapeRequest request, Caller caller)
@@ -87,7 +95,7 @@ internal sealed partial class Scraper(
         var formats = run.Request.Formats;
         Describe(run);
         ScrapeRequestRules.Check(run.Request);
-        models.EnsureServable(formats);
+        run.Models.EnsureServable(formats);
         EnsureRoom(run);
 
         using var deadline = new Deadline(run.Timeout, clock, cancellationToken);
@@ -96,7 +104,7 @@ internal sealed partial class Scraper(
         var reading = await InTimeAsync(run, deadline, () => ReadAsync(run, deadline, cancellationToken));
 
         // Outside the page's time, which is mostly over when a stop ends a long wait
-        var written = run.IsOfJob && models.AskModel(formats)
+        var written = run.IsOfJob && run.Models.AskModel(formats)
             ? await AskForJobAsync(run, reading.Text, TimeOfModels(deadline), cancellationToken)
             : await InTimeAsync(run, deadline, () => WriteAsync(run, reading.Text, deadline));
 
@@ -124,14 +132,14 @@ internal sealed partial class Scraper(
     }
 
     private Task<ModelOutputs> WriteAsync(ScrapeRun run, PageText text, Deadline deadline) =>
-        models.AskModel(run.Request.Formats)
+        run.Models.AskModel(run.Request.Formats)
             ? AskForCallerAsync(run, text, TimeOfModels(deadline), deadline)
-            : models.WriteAsync(run.Request.Formats, text, deadline.Remaining, deadline.Token);
+            : run.Models.WriteAsync(run.Request.Formats, text, deadline.Remaining, deadline.Token);
 
     // Before anything is fetched, when nothing would be left without a model. A job has a bound of its own
     private void EnsureRoom(ScrapeRun run)
     {
-        if (!run.IsOfJob && models.AskOnlyModel(run.Request.Formats)) places.EnsureRoom();
+        if (!run.IsOfJob && run.Models.AskOnlyModel(run.Request.Formats)) places.EnsureRoom();
     }
 
     private async Task<PageReading> ReadAsync(
@@ -214,7 +222,7 @@ internal sealed partial class Scraper(
         {
             run.Steps?.BeginModel();
 
-            return await models.WriteAsync(run.Request.Formats, text, within, cancellationToken);
+            return await run.Models.WriteAsync(run.Request.Formats, text, within, cancellationToken);
         }
     }
 
@@ -222,7 +230,7 @@ internal sealed partial class Scraper(
         ScrapeRun run, PageText text, TimeSpan within, Deadline deadline)
     {
         // The rest of the page is here, and one more in the line would wait in vain
-        if (!models.AskOnlyModel(run.Request.Formats) && places.FindRefusal() is { } refusal)
+        if (!run.Models.AskOnlyModel(run.Request.Formats) && places.FindRefusal() is { } refusal)
             return ModelFormats.Without(run.Request.Formats, refusal);
 
         using var limit = new Deadline(within, clock, deadline.Token);
@@ -231,7 +239,7 @@ internal sealed partial class Scraper(
         {
             using var place = await places.EnterAsync(limit.Token);
 
-            return await models.WriteAsync(run.Request.Formats, text, limit.Remaining, deadline.Token);
+            return await run.Models.WriteAsync(run.Request.Formats, text, limit.Remaining, deadline.Token);
         }
         catch (OperationCanceledException) when (limit.HasPassed)
         {

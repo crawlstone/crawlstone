@@ -18,6 +18,11 @@ public sealed record PageWork(Job Job, JobPage Page, JobProgress Progress)
     public Caller Caller => new(CallerKind.Job, Job.KeyId, Job.StartedBy ?? "Job", Job.Id, Page.Id);
 
     /// <summary>
+    /// Whether a language model will be asked about the page.
+    /// </summary>
+    public bool AsksModel { get; init; }
+
+    /// <summary>
     /// Whether the page is the start of a crawl.
     /// </summary>
     public bool IsStart => Page.IsStartOf(Job);

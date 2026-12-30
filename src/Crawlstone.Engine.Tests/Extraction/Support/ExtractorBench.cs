@@ -6,7 +6,6 @@ using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Extraction.Requests;
 using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
-using Crawlstone.Engine.Tests.Testing.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Crawlstone.Engine.Tests.Extraction.Support;
@@ -29,7 +28,7 @@ internal sealed class ExtractorBench
         var clock = new NetworkClock(time ?? Clock);
         var calls = new ModelCalls(clock, NullLogger<ModelCalls>.Instance);
         Extractor = new PageExtractor(
-            new ModelConnections(Model, Clock), calls, new FixedOptions<LlmOptions>(Settings), clock);
+            new ModelConnections(Model, Clock), calls, Settings, clock);
     }
 
     public ScriptedChatClient Model { get; } = new();

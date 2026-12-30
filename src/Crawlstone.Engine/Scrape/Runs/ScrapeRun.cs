@@ -14,6 +14,11 @@ internal sealed record ScrapeRun(
     IScrapeSteps? Steps
 )
 {
+    /// <summary>
+    /// The formats the caller's model writes.
+    /// </summary>
+    public required ModelFormats Models { get; init; }
+
     public bool IsOfJob => Caller.Kind is CallerKind.Job;
 
     public TimeSpan Timeout => TimeSpan.FromMilliseconds(Request.Request.TimeoutMs);

@@ -24,7 +24,7 @@
     private PlaygroundRunner Runner { get; set; } = null!;
 
     [Inject]
-    private IPageExtractor Extractor { get; set; } = null!;
+    private IPageExtractors Extractors { get; set; } = null!;
 
     [Inject]
     private NavigationManager Navigation { get; set; } = null!;
@@ -34,13 +34,15 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var state = await Authentication;
+        var caller = state.User.Caller;
+        var extractor = await Extractors.GetAsync(caller, CancellationToken.None);
+
         _host = new PlaygroundHost(new Uri(Navigation.BaseUri))
         {
-            HasModel = Extractor.IsConfigured,
+            HasModel = extractor.IsConfigured,
             ModelSettings = ModelSettings
         };
-
-        var state = await Authentication;
-        _runs = Runner.For(state.User.Caller);
+        _runs = Runner.For(caller);
     }
 }

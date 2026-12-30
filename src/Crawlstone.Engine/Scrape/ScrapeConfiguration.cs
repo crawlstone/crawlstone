@@ -19,7 +19,6 @@ public static class ScrapeConfiguration
         services.AddEditableSection<PageCacheOptions>(PageCacheSection.Editable);
 
         services.AddSingleton<PageCache>();
-        services.AddSingleton<ModelFormats>();
         services.AddSingleton<ResultFiles>();
         services.AddSingleton<PageSource>();
         services.AddSingleton<PageFlights>();

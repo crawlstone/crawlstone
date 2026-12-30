@@ -8,7 +8,8 @@ using Crawlstone.Engine.Scrape.Runs;
 namespace Crawlstone.Engine.Scrape;
 
 /// <summary>
-/// The formats a language model writes: <c>json</c>, <c>summary</c>, <c>question</c> and <c>highlights</c>.
+/// The formats the language model of a caller writes: <c>json</c>, <c>summary</c>, <c>question</c> and
+/// <c>highlights</c>.
 /// </summary>
 public sealed class ModelFormats(IPageExtractor extractor)
 {

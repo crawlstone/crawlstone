@@ -1,5 +1,7 @@
 using System.Text.Json;
 using Crawlstone.Engine.Extraction;
+using Crawlstone.Engine.Extraction.Conversation;
+using Crawlstone.Engine.Extraction.Models;
 using Crawlstone.Engine.Extraction.Options;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Settings;
@@ -39,7 +41,11 @@ internal sealed class ModelSite : IAsyncDisposable
 
     public SiteHost Provider => _site.Host("127.0.0.1");
 
-    public IPageExtractor Extractor => _services.GetRequiredService<IPageExtractor>();
+    public IPageExtractor Extractor => new PageExtractor(
+        _services.GetRequiredService<ModelConnections>(),
+        _services.GetRequiredService<ModelCalls>(),
+        _services.GetRequiredService<IOptionsMonitor<LlmOptions>>().CurrentValue,
+        _services.GetRequiredService<NetworkClock>());
 
     public IServiceProvider Services => _services;
 

@@ -4,7 +4,7 @@ using Crawlstone.Engine.Extraction.Results;
 namespace Crawlstone.Engine.Extraction;
 
 /// <summary>
-/// Has a language model read a page.
+/// Has the language model of one caller read a page; <see cref="IPageExtractors"/> has them.
 /// Nothing is kept: the same call asks the model again.
 /// </summary>
 public interface IPageExtractor

@@ -7,15 +7,14 @@ using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Microsoft.Extensions.AI;
-using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Extraction.Conversation;
 
 internal sealed class PageExtractor(
-    ModelConnections connections, ModelCalls calls, IOptionsMonitor<LlmOptions> options, NetworkClock clock)
+    ModelConnections connections, ModelCalls calls, LlmOptions settings, NetworkClock clock)
     : IPageExtractor
 {
-    public bool IsConfigured => options.CurrentValue.NamesModel();
+    public bool IsConfigured => settings.NamesModel();
 
     public Task<JsonExtraction> ExtractAsync(
         PageText page, JsonQuery query, TimeSpan within, CancellationToken cancellationToken) =>
@@ -69,7 +68,6 @@ internal sealed class PageExtractor(
         string kind, TimeSpan within, Func<ModelTalk, CancellationToken, Task<TResult>> hold,
         CancellationToken cancellationToken)
     {
-        var settings = options.CurrentValue;
         var connection = connections.Get(settings);
         var own = TimeSpan.FromSeconds(settings.TimeoutSeconds);
         var limit = own < within ? own : within;

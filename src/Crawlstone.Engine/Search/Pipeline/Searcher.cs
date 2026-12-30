@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
@@ -12,7 +13,7 @@ namespace Crawlstone.Engine.Search.Pipeline;
 
 // From a query to its hits, scraped when asked, all within the request's timeout
 internal sealed class Searcher(
-    RequestLog log, SourceSearch sources, HitScraper hits, ModelFormats models, NetworkClock clock) : ISearcher
+    RequestLog log, SourceSearch sources, HitScraper hits, IPageExtractors extractors, NetworkClock clock) : ISearcher
 {
     public Task<SearchResult> SearchAsync(SearchRequest request, Caller caller, CancellationToken cancellationToken) =>
         log.RecordAsync(
@@ -23,7 +24,12 @@ internal sealed class Searcher(
     {
         entry.DescribeSearch(request.Query, LoggedSearch.Of(request));
         var checkedRequest = SearchRequestRules.Check(request);
-        if (checkedRequest.Scrape is { } scrape) models.EnsureServable(scrape.Formats);
+
+        if (checkedRequest.Scrape is { } scrape)
+        {
+            var models = new ModelFormats(await extractors.GetAsync(caller, cancellationToken));
+            models.EnsureServable(scrape.Formats);
+        }
 
         using var span = SearchTelemetry.Start(checkedRequest);
 

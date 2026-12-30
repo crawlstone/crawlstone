@@ -665,7 +665,7 @@ public class PageExtractorTests : UnitTestBase
         // Assert
         var error = await act.Assert.FailsWithAsync(ErrorCode.LlmUnavailable);
         error.NotConfigured.Should().BeTrue();
-        error.Message.Should().Contain("under Settings");
+        error.Message.Should().Contain("in the dashboard");
         _bench.Extractor.IsConfigured.Should().BeFalse();
     }
 

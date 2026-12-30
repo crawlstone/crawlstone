@@ -47,7 +47,7 @@ internal sealed class CompatJobStarter(
             {
                 if (isPlanned)
                 {
-                    plan = await planner.PlanAsync(sent, entry, cancellationToken);
+                    plan = await planner.PlanAsync(sent, caller, entry, cancellationToken);
                     crawl = await mapper.MapAsync(plan.Request, cancellationToken);
                 }
 
@@ -87,7 +87,7 @@ internal sealed class CompatJobStarter(
             var url = CompatUrls.Of(sent.Url);
             entry.Describe(url, NoOptions);
             await jobs.AskGatesAsync(caller, cancellationToken);
-            var plan = await planner.PlanAsync(sent, entry, cancellationToken);
+            var plan = await planner.PlanAsync(sent, caller, entry, cancellationToken);
             entry.Succeed([]);
 
             return new CompatParamsPreview(new Dictionary<string, JsonElement>(plan.Generated)

@@ -7,12 +7,18 @@ using Crawlstone.Engine.Fetch.Outbound;
 using Crawlstone.Engine.Infrastructure.Options;
 using Crawlstone.Engine.Infrastructure.Settings;
 using Crawlstone.Engine.Settings;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Extraction;
 
 public static class ExtractionConfiguration
 {
+    /// <summary>
+    /// The HTTP client that asks the models. A host whose callers choose an address says through it what may be dialed.
+    /// </summary>
+    public const string ClientName = "Crawlstone.Llm";
+
     // The client is kept, so its connections are what follows a provider that moves
     private static readonly TimeSpan ConnectionLifetime = TimeSpan.FromMinutes(5);
 
@@ -27,12 +33,13 @@ public static class ExtractionConfiguration
         services.AddSingleton<ModelConnections>();
         services.AddTransient<AnswerLimitHandler>();
         services.AddSingleton<ISettingsTest, ModelTrial>();
-        services.AddSingleton<IPageExtractor, PageExtractor>();
+        services.AddSingleton<IPageExtractors, PageExtractors>();
+        services.TryAddSingleton<IModelSettings, ServerModelSettings>();
         services.AddSingleton<IChatClientFactory, OpenAiClientFactory>();
 
         // No loggers: they write headers at the lowest level. `PageExtractor` ends each call
         services
-            .AddHttpClient(OpenAiClientFactory.ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
+            .AddHttpClient(ClientName, client => client.Timeout = Timeout.InfiniteTimeSpan)
             .RemoveAllLoggers()
             .ConfigurePrimaryHttpMessageHandler(CreateHandler)
             .AddHttpMessageHandler<AnswerLimitHandler>()

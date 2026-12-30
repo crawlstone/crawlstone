@@ -1,5 +1,6 @@
 using Crawlstone.Engine.Activity;
 using Crawlstone.Engine.Activity.Log;
+using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Infrastructure.Critterstack.Persistence;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Options;
@@ -26,7 +27,7 @@ namespace Crawlstone.Engine.Jobs;
 /// A refusal is a <c>CrawlstoneException</c>.
 /// </summary>
 public sealed class JobStarter(
-    JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, ModelFormats models, RequestLog log, Ids ids,
+    JobChanges changes, JobRequests requests, IWebhookAddresses webhooks, IPageExtractors extractors, RequestLog log, Ids ids,
     TimeProvider time, IValidator<CrawlRequest> crawlRules, IValidator<BatchRequest> batchRules,
     IEnumerable<IJobGate> gates)
     : ICrawlStarter
@@ -50,7 +51,7 @@ public sealed class JobStarter(
         log.RecordAsync(RequestKind.Batch, caller, async entry =>
         {
             batchRules.ValidateOrRefuse(request);
-            models.EnsureServable(request.Scrape.Formats);
+            await EnsureServableAsync(request.Scrape, caller, cancellationToken);
 
             var urls = BatchUrls.Of(request.Urls);
             var started = requests.Seal(request, urls, caller.KeyId, origin.Facade) with
@@ -90,7 +91,7 @@ public sealed class JobStarter(
         {
             var crawl = Completed(request);
             Check(crawl);
-            models.EnsureServable(crawl.Scrape.Formats);
+            await EnsureServableAsync(crawl.Scrape, caller, cancellationToken);
 
             var started = requests.Seal(crawl, caller.KeyId, origin.Facade) with
             {
@@ -115,7 +116,7 @@ public sealed class JobStarter(
     public async Task<JobReference?> CheckCrawlAsync(
         CrawlRequest request, Caller caller, JobStartKey? key, CancellationToken cancellationToken)
     {
-        await EnsureStartableAsync(Completed(request), cancellationToken);
+        await EnsureStartableAsync(Completed(request), caller, cancellationToken);
 
         if (key is not null)
         {
@@ -144,11 +145,17 @@ public sealed class JobStarter(
             Url = TargetUrl.Complete(request.Url)
         };
 
-    private async Task EnsureStartableAsync(CrawlRequest crawl, CancellationToken cancellationToken)
+    private async Task EnsureStartableAsync(CrawlRequest crawl, Caller caller, CancellationToken cancellationToken)
     {
         Check(crawl);
-        models.EnsureServable(crawl.Scrape.Formats);
+        await EnsureServableAsync(crawl.Scrape, caller, cancellationToken);
         await EnsureAllowedAsync(crawl.Webhook, cancellationToken);
+    }
+
+    private async Task EnsureServableAsync(ScrapeOptions scrape, Caller caller, CancellationToken cancellationToken)
+    {
+        var models = new ModelFormats(await extractors.GetAsync(caller, cancellationToken));
+        models.EnsureServable(scrape.Formats);
     }
 
     private void Check(CrawlRequest crawl)

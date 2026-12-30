@@ -8,8 +8,6 @@ namespace Crawlstone.Engine.Extraction.Models;
 // Clients for whatever speaks OpenAI's chat completions
 internal sealed class OpenAiClientFactory(IHttpClientFactory clients) : IChatClientFactory
 {
-    public const string ClientName = "Crawlstone.Llm";
-
     // The library insists on one; a provider without keys ignores it
     private const string NoKey = "none";
 
@@ -23,7 +21,7 @@ internal sealed class OpenAiClientFactory(IHttpClientFactory clients) : IChatCli
             // `ModelCalls` repeats and `PageExtractor` ends a call, both within the time of the page
             RetryPolicy = new ClientRetryPolicy(maxRetries: 0),
             NetworkTimeout = Timeout.InfiniteTimeSpan,
-            Transport = new HttpClientPipelineTransport(clients.CreateClient(ClientName))
+            Transport = new HttpClientPipelineTransport(clients.CreateClient(ExtractionConfiguration.ClientName))
         };
 
         var client = new OpenAIClient(key, options).GetChatClient(address.Model).AsIChatClient();

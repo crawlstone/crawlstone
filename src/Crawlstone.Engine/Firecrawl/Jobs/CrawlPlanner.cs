@@ -7,12 +7,13 @@ using Crawlstone.Engine.Extraction.Results;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Firecrawl.Requests;
 using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs.Crawls;
 
 namespace Crawlstone.Engine.Firecrawl.Jobs;
 
 // Has the language model turn the `prompt` of a crawl into options
-internal sealed class CrawlPlanner(IPageExtractor model, ModelPlaces places, NetworkClock clock)
+internal sealed class CrawlPlanner(IPageExtractors models, ModelPlaces places, NetworkClock clock)
 {
     private const string Field = "prompt";
 
@@ -64,11 +65,13 @@ internal sealed class CrawlPlanner(IPageExtractor model, ModelPlaces places, Net
     public static bool IsAsked(CompatCrawlRequest sent) => !string.IsNullOrWhiteSpace(sent.Prompt);
 
     public async Task<CrawlPlan> PlanAsync(
-        CompatCrawlRequest sent, RequestEntry entry, CancellationToken cancellationToken)
+        CompatCrawlRequest sent, Caller caller, RequestEntry entry, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(sent.Prompt)) throw CompatRefusals.Of(Field, $"`{Field}` is required.");
         if (sent.Prompt.Length > MaxLength)
             throw CompatRefusals.Of(Field, $"`{Field}` can have up to {MaxLength} characters.");
+
+        var model = await models.GetAsync(caller, cancellationToken);
         if (!model.IsConfigured) throw NoModel();
 
         var url = CompatUrls.Of(sent.Url);
@@ -78,7 +81,8 @@ internal sealed class CrawlPlanner(IPageExtractor model, ModelPlaces places, Net
             Task = Instructions
         };
 
-        var answer = await AskAsync(page, query, entry, cancellationToken);
+        var answer = await AskAsync(
+            within => model.ExtractAsync(page, query, within, cancellationToken), entry, cancellationToken);
         var generated = answer
             .EnumerateObject()
             .Where(option => option.Value.ValueKind is not JsonValueKind.Null)
@@ -90,7 +94,7 @@ internal sealed class CrawlPlanner(IPageExtractor model, ModelPlaces places, Net
     }
 
     private async Task<JsonElement> AskAsync(
-        PageText page, JsonQuery query, RequestEntry entry, CancellationToken cancellationToken)
+        Func<TimeSpan, Task<JsonExtraction>> ask, RequestEntry entry, CancellationToken cancellationToken)
     {
         places.EnsureRoom();
         using var deadline = new Deadline(Limit, clock, cancellationToken);
@@ -98,7 +102,7 @@ internal sealed class CrawlPlanner(IPageExtractor model, ModelPlaces places, Net
         try
         {
             using var place = await places.EnterAsync(deadline.Token);
-            var extraction = await model.ExtractAsync(page, query, deadline.Remaining, cancellationToken);
+            var extraction = await ask(deadline.Remaining);
             entry.Used(extraction.Usage);
 
             return extraction.Value;
@@ -142,8 +146,8 @@ internal sealed class CrawlPlanner(IPageExtractor model, ModelPlaces places, Net
     private static CrawlstoneException NoModel() =>
         new(new CrawlstoneError(
             ErrorCode.LlmUnavailable,
-            $"`{Field}` needs a language model, and none is set up. An administrator can add one in the dashboard "
-            + "under Settings. Without one, leave it out and set options such as `includePaths`.")
+            $"`{Field}` needs a language model, and none is set up. An administrator can add one in the dashboard. "
+            + "Without one, leave it out and set options such as `includePaths`.")
         {
             NotConfigured = true
         });

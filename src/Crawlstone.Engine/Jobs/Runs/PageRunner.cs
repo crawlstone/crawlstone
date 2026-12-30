@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Shutdown;
@@ -15,7 +16,7 @@ namespace Crawlstone.Engine.Jobs.Runs;
 
 internal sealed class PageRunner(
     RunningPages running, HostPace pace, Visits visits, PageActions actions, JobRequests requests, IScraper scraper,
-    ModelFormats models, CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock,
+    IPageExtractors extractors, CrawlExplorer explorer, PageFinisher finisher, IDocumentStore store, NetworkClock clock,
     ShutdownSignal shutdown)
     : IPageRunner
 {
@@ -75,6 +76,12 @@ internal sealed class PageRunner(
             return true;
         }
 
+        var models = new ModelFormats(await extractors.GetAsync(work.Caller, cancellationToken));
+        work = work with
+        {
+            AsksModel = models.AskModel(request.Formats)
+        };
+
         if (!mayWait && await HasToWaitAsync(work, request, cancellationToken)) return false;
 
         // A stopping host begins no page any more; the message comes back after the next start
@@ -88,7 +95,7 @@ internal sealed class PageRunner(
     private async Task<bool> HasToWaitAsync(
         PageWork work, ScrapeRequest request, CancellationToken cancellationToken) =>
         RestOf(work) > TimeSpan.Zero
-        || models.AskModel(request.Formats)
+        || work.AsksModel
         || (!request.Cache.IsAlone && await pace.IsSlowAsync(request.Url, request.Request, cancellationToken));
 
     private async Task VisitAsync(PageWork work, ScrapeRequest request, CancellationToken cancellationToken)
@@ -122,7 +129,7 @@ internal sealed class PageRunner(
             ? null
             : request.Url;
 
-        return models.AskModel(request.Formats)
+        return work.AsksModel
             ? visits.EnterForModelAsync(work, url, transport, work.IsSuspect, cancellationToken)
             : visits.EnterAsync(work, url, transport, work.IsSuspect, cancellationToken);
     }
