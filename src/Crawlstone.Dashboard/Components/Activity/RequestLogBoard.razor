@@ -197,6 +197,12 @@
     [Parameter, EditorRequired]
     public IRequestLogReader Log { get; set; } = null!;
 
+    /// <summary>
+    /// How often at most the rows are read, whosever request tells of a change.
+    /// </summary>
+    [Parameter]
+    public TimeSpan Interval { get; set; } = LiveRows<RequestRecord>.Interval;
+
     [SupplyParameterFromQuery]
     private string? Kind { get; set; }
 
@@ -242,7 +248,8 @@
     protected override async Task OnInitializedAsync()
     {
         _address = new FilterAddress(Navigation, JS, Time);
-        _rows = new LiveRows<RequestRecord>(Feed, Time, LiveTopics.Requests, InvokeAsync, StateHasChanged);
+        _rows = new LiveRows<RequestRecord>(
+            Feed, Time, LiveTopics.Requests, InvokeAsync, StateHasChanged, interval: Interval);
         ShowFiltered();
 
         try

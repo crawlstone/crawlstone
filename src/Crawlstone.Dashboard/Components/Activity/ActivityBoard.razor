@@ -1,6 +1,7 @@
 @* What Crawlstone does: the last 24 hours, running jobs, failures, outages, and what a host puts beside them. *@
 @using System.Globalization
 @using Crawlstone.Dashboard.Formats
+@using Crawlstone.Dashboard.LiveData
 @using Crawlstone.Engine.Infrastructure.LiveData
 @implements IDisposable
 
@@ -136,8 +137,6 @@ else
     // As long as the summary is cached
     private static readonly TimeSpan SummaryInterval = TimeSpan.FromSeconds(15);
 
-    private static readonly TimeSpan JobsInterval = TimeSpan.FromMilliseconds(500);
-
     private const int LatestCount = 8;
 
     private static readonly IReadOnlyList<(RequestKind Kind, string Title, string Words, string Href)> Starts =
@@ -180,6 +179,12 @@ else
     public IRequestLogReader Log { get; set; } = null!;
 
     /// <summary>
+    /// How often at most the running jobs are read, whosever job tells of a change.
+    /// </summary>
+    [Parameter]
+    public TimeSpan Interval { get; set; } = LiveRows<RunningJob>.Interval;
+
+    /// <summary>
     /// Panels of the host above those beside the chart.
     /// </summary>
     [Parameter]
@@ -207,7 +212,7 @@ else
             Feed, Time, SummaryInterval, ct => InvokeAsync(() => RefreshAsync(ReadSummaryAsync, ct)),
             LiveTopics.Requests));
         _live.Add(new LiveRefresh(
-            Feed, Time, JobsInterval, ct => InvokeAsync(() => RefreshAsync(ReadJobsAsync, ct)), LiveTopics.Jobs));
+            Feed, Time, Interval, ct => InvokeAsync(() => RefreshAsync(ReadJobsAsync, ct)), LiveTopics.Jobs));
 
         await LoadAsync();
     }

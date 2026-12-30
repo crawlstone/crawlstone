@@ -12,7 +12,10 @@ namespace Crawlstone.Dashboard.LiveData;
 /// </summary>
 public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
 {
-    private static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
+    /// <summary>
+    /// How often at most the rows are read, unless a page asks for less.
+    /// </summary>
+    public static readonly TimeSpan Interval = TimeSpan.FromMilliseconds(500);
 
     private readonly Action _render;
 
@@ -29,7 +32,7 @@ public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
     /// </summary>
     public LiveRows(
         ILiveFeed feed, TimeProvider time, string topic, Func<Func<Task>, Task> invoke, Action render,
-        RowRefresh<TItem>? refresh = null)
+        RowRefresh<TItem>? refresh = null, TimeSpan? interval = null)
     {
         _render = render;
         Refresh = refresh;
@@ -41,7 +44,7 @@ public sealed class LiveRows<TItem> : ILiveRows<TItem>, IDisposable
             return Task.CompletedTask;
         });
 
-        _live = new LiveRefresh(feed, time, Interval, ct => invoke(() => FollowAsync(ct)), topic);
+        _live = new LiveRefresh(feed, time, interval ?? Interval, ct => invoke(() => FollowAsync(ct)), topic);
     }
 
     /// <summary>
