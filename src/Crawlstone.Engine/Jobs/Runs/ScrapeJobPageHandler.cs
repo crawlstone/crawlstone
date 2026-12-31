@@ -29,7 +29,11 @@ public static class ScrapeJobPageHandler
         catch (OperationCanceledException)
             when (shutdown.Stopping.IsCancellationRequested && !ct.IsCancellationRequested)
         {
-            return ForNextStart(message);
+            return Later(message, RetryAfterStop);
+        }
+        catch (PagePostponedException postponed)
+        {
+            return Later(message, postponed.After);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -46,12 +50,12 @@ public static class ScrapeJobPageHandler
         return waiting.ToEndpoint(WaitingQueue);
     }
 
-    // A message of its own: a retry would count as a failure of the page, and three stops would use them up
-    private static RoutedToEndpointMessage<ScrapeJobPage> ForNextStart(ScrapeJobPage message)
+    // A message of its own: a retry would count as a failure of the page, and three of them would use them up
+    private static RoutedToEndpointMessage<ScrapeJobPage> Later(ScrapeJobPage message, TimeSpan delay)
     {
         var options = new DeliveryOptions
         {
-            ScheduleDelay = RetryAfterStop
+            ScheduleDelay = delay
         };
 
         return message.ToEndpoint(message.Waits ? WaitingQueue : JobsConfiguration.PageQueue, options);

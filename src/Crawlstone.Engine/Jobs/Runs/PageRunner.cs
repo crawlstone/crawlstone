@@ -117,7 +117,8 @@ internal sealed class PageRunner(
         if (work.IsStart) await visit.DisposeAsync();
         else visit.LeaveHost();
 
-        if (work.Job.Kind is JobKind.Crawl) outcome = await explorer.ExploreAsync(work, outcome, cancellationToken);
+        if (work.Job.Kind is JobKind.Crawl && outcome.EndsJobBy is null)
+            outcome = await explorer.ExploreAsync(work, outcome, cancellationToken);
 
         await FinishAsync(work, outcome, cancellationToken);
         visit.Settle();
@@ -175,12 +176,13 @@ internal sealed class PageRunner(
 
             return new PageOutcome(result, Error: null, clock.Since(start));
         }
-        catch (CrawlstoneException exception)
+        catch (CrawlstoneException exception) when (exception is not PagePostponedException)
         {
             span?.SetStatus(ActivityStatusCode.Error);
             return new PageOutcome(Result: null, exception.Error, clock.Since(start))
             {
-                IsLast = await attempt.MayHaveActedAsync()
+                IsLast = await attempt.MayHaveActedAsync(),
+                EndsJobBy = (exception as JobRefusedException)?.By
             };
         }
         catch when (attempt.HasActions)

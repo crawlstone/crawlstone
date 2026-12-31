@@ -1,7 +1,6 @@
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Jobs.Results;
 using Crawlstone.Engine.Jobs.Runs;
-using Crawlstone.Engine.Jobs.Webhooks;
 
 namespace Crawlstone.Engine.Jobs;
 
@@ -32,8 +31,7 @@ public sealed class JobCanceller(JobReader reader, JobChanges changes, RunningPa
         var change = await changes.LockAsync(session, id, cancellationToken);
         if (change is null) return;
 
-        await changes.LockAsync(session, WebhookLane.LockOf(id), cancellationToken);
-        change.Cancel(by);
+        await changes.CancelAsync(session, change, by, cancellationToken);
         await changes.SaveAsync(change, cancellationToken);
     }
 }

@@ -26,7 +26,7 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
 
     public async Task FinishAsync(Guid jobId, Guid pageId, PageOutcome outcome, CancellationToken cancellationToken)
     {
-        await using var session = changes.Open();
+        await using var session = changes.Open(outcome.EndsJobBy);
 
         // Before the lock, since megabytes take their time; without a commit the blob was never there
         var blob = await SaveResultAsync(session, outcome.Result, cancellationToken);
@@ -54,7 +54,12 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         Record(change, page, outcome, blob);
         if (WentWithoutActions(job!, page, outcome)) change.CountWithoutActions();
         if (outcome.Findings is { } findings) await frontier.AddAsync(page, findings, cancellationToken);
-        await GoOnAsync(change, job!, page, outcome, cancellationToken);
+
+        if (outcome.EndsJobBy is { } by)
+            await changes.CancelAsync(session, change, by, cancellationToken);
+        else
+            await GoOnAsync(change, job!, page, outcome, cancellationToken);
+
         await changes.SaveAsync(change, cancellationToken);
     }
 

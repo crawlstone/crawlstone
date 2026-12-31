@@ -1,0 +1,122 @@
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Jobs.Events;
+using Crawlstone.Engine.Jobs.Pages;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Jobs.ValueObjects;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Scrape.Results;
+using Crawlstone.Engine.Tests.Jobs.Support;
+
+namespace Crawlstone.Engine.Tests.Jobs.Runs;
+
+// A host whose own scraper stands before the Engine's, and has a say on the pages of jobs
+public class HostRefusalTests(JobsFixture fixture) : JobsTestBase(fixture)
+{
+    private const string By = "Out of credits";
+
+    private static readonly CrawlstoneError NotNow = new(ErrorCode.RateLimited, "Not now.");
+
+    private static readonly CrawlstoneError NotPaid = new(ErrorCode.PaymentRequired, "Not paid for.");
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Given_A_Postponed_Page_It_Is_Tried_Again_And_The_Job_Is_Complete(bool hasActions)
+    {
+        // Arrange
+        var postponed = 0;
+        var site = NewSite();
+        site.Answer = (request, _) =>
+            request.Url.AbsolutePath is "/2" && Interlocked.Increment(ref postponed) <= 4
+                ? throw new PagePostponedException(NotNow, TimeSpan.FromMilliseconds(1))
+                : Task.FromResult(ScriptedSite.PageOf(request.Url));
+
+        var request = Batch(site.Urls(3));
+        if (hasActions) request = request with { Scrape = Clicking() };
+
+        // Act
+        var id = await StartAsync(request);
+        var job = await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        job.Status.Should().Be(JobStatus.Completed);
+        job.Completed.Should().Be(3);
+        site.Visits.Should().HaveCount(7);
+        pages.Should().OnlyContain(page => page.Attempts == 0 && page.Starts == 0 && page.Error == null);
+    }
+
+    [Fact]
+    public async Task Given_A_Postponed_Page_A_Cancel_Ends_Its_Job()
+    {
+        // Arrange
+        var asked = new TaskCompletionSource();
+        var site = NewSite();
+        site.Answer = (_, _) =>
+        {
+            asked.TrySetResult();
+            throw new PagePostponedException(NotNow, TimeSpan.FromHours(1));
+        };
+
+        var id = await StartAsync(Batch(site.Url("/a")));
+        await asked.Task.WaitAsync(Ct);
+
+        // Act
+        var job = await Canceller.CancelAsync(id, Member, Ct);
+        var pages = await PagesOfAsync(id);
+
+        // Assert
+        job.Status.Should().Be(JobStatus.Cancelled);
+        pages.Should().ContainSingle(page => page.State == JobPageState.Cancelled);
+    }
+
+    // Also when it is the last page, after which the job would be complete
+    [Theory]
+    [InlineData(4, 1)]
+    [InlineData(2, 0)]
+    public async Task Given_A_Refused_Job_Its_Page_Fails_And_It_Is_Cancelled_At_Once(int count, int cancelled)
+    {
+        // Arrange
+        var site = NewSite();
+        site.Answer = AnswerUntil(site.Url(count is 2 ? "/2" : "/3"));
+        var request = Batch(site.Urls(count)) with { Concurrency = 1 };
+
+        // Act
+        var id = await StartAsync(request);
+        var job = await WaitForEndAsync(id);
+        var pages = await PagesOfAsync(id);
+        var events = await FetchStreamAsync(id);
+
+        // Assert
+        job.Status.Should().Be(JobStatus.Cancelled);
+        job.Failed.Should().Be(1);
+        pages.Count(page => page.State is JobPageState.Cancelled).Should().Be(cancelled);
+        pages.Should().ContainSingle(page => page.ErrorCode == "payment_required");
+        events.Select(e => e.Data).OfType<JobCancelled>().Should().ContainSingle(end => end.By == By);
+        events.Select(e => e.Data).OfType<JobCompleted>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Crawl_Refused_At_Its_Start_It_Is_Cancelled_And_Not_Failed()
+    {
+        // Arrange
+        var site = NewSite();
+        site.Answer = AnswerUntil(site.Url("/"));
+
+        // Act
+        var id = await StartAsync(Crawl(site.Url("/")));
+        var job = await WaitForEndAsync(id);
+        var ends = await EndsOfAsync(id);
+
+        // Assert
+        job.Status.Should().Be(JobStatus.Cancelled);
+        ends.Should().Equal(typeof(JobCancelled));
+    }
+
+    private static Func<ScrapeRequest, CancellationToken, Task<ScrapeResult>> AnswerUntil(
+        string refused) =>
+        (request, _) => request.Url == new Uri(refused)
+            ? throw new JobRefusedException(NotPaid, By)
+            : Task.FromResult(ScriptedSite.PageOf(request.Url));
+}
