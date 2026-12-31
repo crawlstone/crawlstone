@@ -84,7 +84,7 @@ ones under `scrape`.
 | `request.headers` | | Extra headers for the site |
 | `request.languages` | | Languages to ask the page for, such as `["de-AT", "de"]` |
 | `request.proxy` | `auto` | `auto`, `always` or `never` use one of your [proxies](../dashboard/proxies.md) |
-| `request.country` | | The country that proxy should be in, such as `at`. Without one there another serves, and `warnings` says so. Chrome tells the page its timezone |
+| `request.country` | | The country that proxy should be in, such as `at`. If the page came another way, `warnings` says so. Chrome tells the page its timezone |
 | `request.skipTlsVerification` | `false` | Accepts a broken certificate |
 | `cache.maxAgeMs` | two days | The oldest stored page you accept. `0` always fetches |
 | `cache.minAgeMs` | | Answers from the cache alone, with a page at least this old |

@@ -169,13 +169,22 @@ internal sealed class Climb(FetchRequest original, HostMemory memory, Deadline d
     // The cache keeps a page per country asked for, so its next reader needs the warning as well
     private IEnumerable<string> WarningsAboutCountry(EgressProxy? proxy)
     {
-        if (proxy is null || original.Country is not { } wished) yield break;
+        if (original.Country is not { } wished) yield break;
+
+        var country = wished.ToUpperInvariant();
+
+        if (proxy is null)
+        {
+            yield return $"The page came from the server's own address, as no proxy in {country} was used.";
+            yield break;
+        }
+
         if (wished.Equals(proxy.Country, StringComparison.OrdinalIgnoreCase)) yield break;
 
-        var used = proxy.Country is { } country
-            ? $"a proxy in {country.ToUpperInvariant()}"
+        var used = proxy.Country is { } other
+            ? $"a proxy in {other.ToUpperInvariant()}"
             : "a proxy whose country isn't known";
-        yield return $"The page came through {used}, since none in {wished.ToUpperInvariant()} was available.";
+        yield return $"The page came through {used}, since none in {country} was available.";
     }
 
     private IEnumerable<string> WarningsAboutExtras(FetchedPage page)

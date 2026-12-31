@@ -106,7 +106,7 @@ public class ClimbTests : UnitTestBase
     }
 
     [Fact]
-    public void Given_A_Country_A_Page_Fetched_Without_A_Proxy_Has_No_Warning()
+    public void Given_A_Country_A_Page_Fetched_Without_A_Proxy_Says_So()
     {
         // Arrange
         using var deadline = new Deadline(Timeouts.Fetch, new NetworkClock(TimeProvider.System), Ct);
@@ -117,7 +117,8 @@ public class ClimbTests : UnitTestBase
         climb.Add(Found(FetchRung.Http, StepResult.Ok));
 
         // Assert
-        climb.Finish().Warnings.Should().BeEmpty();
+        climb.Finish().Warnings.Should().Equal(
+            "The page came from the server's own address, as no proxy in DE was used.");
     }
 
     private static AttemptReport Found(FetchRung rung, StepResult result)
