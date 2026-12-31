@@ -1,3 +1,4 @@
+using System.Text;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
 
@@ -5,37 +6,47 @@ namespace Crawlstone.Engine.Infrastructure.Telemetry;
 
 // Nothing is lost: the console has the whole exception
 /// <summary>
-/// Takes the messages of exceptions out of the exported logs, since they quote hosts, addresses and accounts.
+/// Masks what is private in the messages of exceptions before the logs are exported, see <see cref="ErrorText"/>.
 /// Their types and stack traces stay.
 /// </summary>
 public sealed class LogRedaction : BaseProcessor<LogRecord>
 {
-    // Runs before the exporters' processors, which would add the messages themselves
+    // Runs before the exporters' processors, which would add the messages as they are
     public override void OnEnd(LogRecord data)
     {
         if (data.Exception is not { } exception) return;
 
-        data.Attributes =
-        [
-            .. data.Attributes ?? [],
+        var attributes = new List<KeyValuePair<string, object?>>(data.Attributes ?? [])
+        {
             new("exception.type", exception.GetType().FullName),
             new("exception.stacktrace", Trace(exception))
-        ];
+        };
 
+        if (ErrorText.Of(exception) is { } message) attributes.Add(new("exception.message", message));
+
+        data.Attributes = attributes;
         data.Exception = null;
     }
 
-    // From the outside in, as .NET writes them, but without a message
     private static string Trace(Exception exception)
     {
-        var lines = new List<string?>();
+        var trace = new StringBuilder();
+        Write(exception, trace);
 
-        for (var current = exception; current is not null; current = current.InnerException)
+        return trace.ToString().TrimEnd('\n');
+    }
+
+    // From the outside in, as .NET writes them
+    private static void Write(Exception exception, StringBuilder trace)
+    {
+        var message = ErrorText.Of(exception);
+        trace.Append(exception.GetType().FullName);
+        trace.Append(message is null ? "\n" : $": {message}\n");
+        if (exception.StackTrace is { } frames) trace.Append(frames).Append('\n');
+
+        foreach (var inner in ErrorText.InnerOf(exception))
         {
-            lines.Add(current.GetType().FullName);
-            if (current.StackTrace is { } frames) lines.Add(frames);
+            Write(inner, trace);
         }
-
-        return string.Join('\n', lines);
     }
 }
