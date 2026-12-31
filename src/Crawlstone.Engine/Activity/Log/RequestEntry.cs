@@ -30,6 +30,8 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
 
     private RequestOutcome? _outcome;
 
+    private bool _hasStartedJob;
+
     private IReadOnlyList<string> _warnings = [];
 
     public Guid Id { get; } = id;
@@ -80,6 +82,15 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
         _warnings = [.. warnings.Take(MaxWarnings).Select(LoggedText.Of)];
     }
 
+    /// <summary>
+    /// Ends the entry of a request whose work goes on in a job.
+    /// </summary>
+    public void StartJob()
+    {
+        Succeed([]);
+        _hasStartedJob = true;
+    }
+
     public void Fail(Exception exception)
     {
         if (exception is OperationCanceledException) Cancel();
@@ -118,6 +129,7 @@ public sealed class RequestEntry(Guid id, DateTimeOffset at)
             At = at,
             DurationMs = (long)duration.TotalMilliseconds,
             Outcome = _outcome ?? RequestOutcome.Cancelled,
+            HasStartedJob = _hasStartedJob && _outcome is RequestOutcome.Succeeded,
             CallerKind = caller.Kind,
             KeyId = caller.KeyId,
             CallerName = LoggedText.Of(caller.Name),

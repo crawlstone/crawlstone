@@ -56,7 +56,7 @@ else
                                     <li @key="record.Id">
                                         <KindTag Kind="record.Kind" />
                                         <span class="truncate" title="@record.Target">@(record.Target ?? "No address")</span>
-                                        <StatusDot Tone="RequestDetails.ToneOf(record.Outcome)">@record.Outcome.Label</StatusDot>
+                                        <StatusDot Tone="RequestDetails.ToneOf(record)">@RequestWords.ResultOf(record)</StatusDot>
                                         <span class="activity-aside"><RelativeTime At="record.At" /></span>
                                     </li>
                                 }

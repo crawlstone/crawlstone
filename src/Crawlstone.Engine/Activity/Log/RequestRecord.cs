@@ -40,6 +40,11 @@ public sealed record RequestRecord
     public required RequestOutcome Outcome { get; init; }
 
     /// <summary>
+    /// Whether it only started a job, whose pages have records of their own.
+    /// </summary>
+    public bool HasStartedJob { get; init; }
+
+    /// <summary>
     /// Whether an API key, a dashboard user or a job asked.
     /// </summary>
     public required CallerKind CallerKind { get; init; }

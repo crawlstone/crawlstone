@@ -6,7 +6,7 @@
     <dt>Type</dt>
     <dd><KindTag Kind="Record.Kind" /></dd>
     <dt>Result</dt>
-    <dd><StatusDot Tone="ToneOf(Record.Outcome)">@Record.Outcome.Label</StatusDot></dd>
+    <dd><StatusDot Tone="ToneOf(Record)">@RequestWords.ResultOf(Record)</StatusDot></dd>
     <dt>Duration</dt>
     <dd>@DurationWords.Of(Record.DurationMs)</dd>
     @if (Record.Tokens is { } tokens && tokens != ModelUsage.None)
@@ -90,9 +90,10 @@
     [Parameter, EditorRequired]
     public RequestRecord Record { get; set; } = null!;
 
-    internal static Tone ToneOf(RequestOutcome outcome) =>
-        outcome switch
+    internal static Tone ToneOf(RequestRecord record) =>
+        record.Outcome switch
         {
+            _ when record.HasStartedJob => Tone.Info,
             RequestOutcome.Succeeded => Tone.Success,
             RequestOutcome.Failed => Tone.Danger,
             _ => Tone.Neutral

@@ -26,6 +26,9 @@ A red notice at the top means that a part is down:
 Every scrape, search, map, parsed file and job page is here, whether it came from the API or the Playground. You can
 filter by time, type, result, API key and whole host name, or type how the address begins.
 
+A crawl or a batch says **Started**: its job was taken on. How that went is on the job's own page, and each of its pages
+has a row here.
+
 Select a request to see what happened:
 
 - **Attempts** lists each way Crawlstone tried to get the page, first directly, then in the browser or through a proxy,

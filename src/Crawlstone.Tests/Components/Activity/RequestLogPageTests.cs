@@ -38,7 +38,22 @@ public class RequestLogPageTests : ActivityPageTestBase
         var cut = Render<RequestLogPage>();
 
         // Assert
-        cut.WaitForAssertion(() => cut.Find("tbody").TextContent.Should().Contain("3 min 12 s"));
+        cut.WaitForAssertion(() => cut.Find(".data-table-body").TextContent.Should().Contain("3 min 12 s"));
+    }
+
+    [Theory]
+    [InlineData(true, "Started")]
+    [InlineData(false, "Succeeded")]
+    public void Given_A_Job_That_Was_Taken_On_It_Only_Says_That_It_Started(bool hasStartedJob, string result)
+    {
+        // Arrange
+        Log.Records.Add(Record with { Kind = RequestKind.Crawl, HasStartedJob = hasStartedJob });
+
+        // Act
+        var cut = Render<RequestLogPage>();
+
+        // Assert
+        cut.WaitForAssertion(() => cut.Find(".data-table-body .status-dot").TextContent.Trim().Should().Be(result));
     }
 
     [Fact]
@@ -82,7 +97,7 @@ public class RequestLogPageTests : ActivityPageTestBase
         cut.WaitForElement(".request-open");
 
         // Assert
-        cut.Find("td.request-wide").TextContent.Trim().Should().Be("From cache");
+        cut.Find(".data-table-body td.request-wide").TextContent.Trim().Should().Be("From cache");
     }
 
     [Theory]

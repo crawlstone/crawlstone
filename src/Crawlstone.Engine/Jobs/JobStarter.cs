@@ -65,7 +65,7 @@ public sealed class JobStarter(
             var batch = new NewJob(ids.New(), started, urls.Pages, request.Webhook, caller);
             var fingerprint = FingerprintOf(request, batch, caller, key);
             var job = await StartAsync(batch, fingerprint, key is { IsGuess: true }, cancellationToken);
-            entry.Succeed([]);
+            entry.StartJob();
 
             return job with
             {
@@ -104,7 +104,7 @@ public sealed class JobStarter(
             var job = new NewJob(ids.New(), started, [start], crawl.Webhook, caller);
             var fingerprint = FingerprintOf(request, job, caller, key);
             var reference = await StartAsync(job, fingerprint, key is { IsGuess: true }, cancellationToken);
-            entry.Succeed([]);
+            entry.StartJob();
 
             return reference;
         });
