@@ -12,6 +12,10 @@ internal sealed class SearXngProvider(
 {
     public const string ClientName = "Crawlstone.Search.SearXng";
 
+    // Without any language its engines go by where the server stands. Its own `default_lang` still wins, and
+    // words of another language still find pages in it
+    private const string FallbackLanguage = "en";
+
     private readonly SearXngEngines _engines = new(time);
 
     public SearchProviderKind Kind => SearchProviderKind.SearXng;
@@ -30,6 +34,8 @@ internal sealed class SearXngProvider(
         {
             Content = new FormUrlEncodedContent(FormOf(query, range.Preset))
         };
+
+        request.Headers.AcceptLanguage.ParseAdd(FallbackLanguage);
 
         using var client = clients.CreateClient(ClientName);
         var answer = await new ProviderHttp(client).SendAsync<SearXngAnswer>(

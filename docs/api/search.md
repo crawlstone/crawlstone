@@ -39,7 +39,7 @@ Other headers do go out.
 | `sources` | `["web"]` | `web`, `news` and `images` |
 | `timeRange` | | `day`, `week`, `month`, `year`, or `{"from": "2026-01-01", "to": "2026-01-31"}` |
 | `country` | | A two-letter code, such as `at` |
-| `language` | | A code such as `de` or `de-AT` |
+| `language` | | A code such as `de` or `de-AT`. Without one SearXNG prefers English pages, unless its settings name a `default_lang` |
 | `includeDomains`, `excludeDomains` | | Up to 20 and up to 500 domains. Subdomains count too |
 | `safeSearch` | `false` | Filters adult results |
 | `timeoutMs` | `60000` | Time for the search and all its scrapes, up to 300,000 |

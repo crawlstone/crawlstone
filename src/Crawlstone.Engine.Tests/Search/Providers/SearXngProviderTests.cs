@@ -29,6 +29,26 @@ public class SearXngProviderTests : UnitTestBase
         site.Loopback.Paths.Should().Equal("/search");
     }
 
+    // Else the engines answer in the language of the server's country
+    [Fact]
+    public async Task Prefers_English_Where_No_Language_Is_Named()
+    {
+        // Arrange
+        string? preferred = null;
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", async context =>
+        {
+            preferred = context.Request.Headers.AcceptLanguage;
+            await ProviderAnswers.SearXng()(context);
+        });
+
+        // Act
+        await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        preferred.Should().Be("en");
+    }
+
     [Fact]
     public async Task Maps_Page_Time_Range_Language_And_Safe_Search()
     {
