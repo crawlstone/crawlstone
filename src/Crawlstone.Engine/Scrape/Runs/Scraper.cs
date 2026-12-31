@@ -276,9 +276,13 @@ internal sealed partial class Scraper(
 
         try
         {
-            return await pages.GetAsync(
-                run.Request, run.Progress, deadline, cancellationToken, run.Entry.Traffic,
-                run.Caller.KeyId ?? Guid.Empty);
+            var counts = new FetchCounts(run.Progress)
+            {
+                Traffic = run.Entry.Traffic,
+                Owner = run.Caller.KeyId ?? Guid.Empty
+            };
+
+            return await pages.GetAsync(run.Request, counts, deadline, cancellationToken);
         }
         catch (CrawlstoneException exception) when (exception.Error.Code is ErrorCode.Timeout)
         {

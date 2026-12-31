@@ -25,12 +25,9 @@ internal sealed class PageSource(
 
     private static readonly TimeSpan ShortestTimeout = TimeSpan.FromMilliseconds(1);
 
-    // The traffic of a fetch that several requests wait for counts for the one that started it
     public async Task<ObtainedPage> GetAsync(
-        ScrapeRequest request, ActionProgress progress, Deadline deadline, CancellationToken cancellationToken,
-        ProxyTraffic? traffic = null, Guid owner = default)
+        ScrapeRequest request, FetchCounts counts, Deadline deadline, CancellationToken cancellationToken)
     {
-        var counts = new FetchCounts(progress, traffic ?? new ProxyTraffic(), owner);
         var query = PageQuery.Of(request, options.CurrentValue);
 
         return query is null
@@ -200,7 +197,4 @@ internal sealed class PageSource(
 
     private static CrawlstoneException NotCached() =>
         new(new CrawlstoneError(ErrorCode.NotCached, "No cached page has the age this request asks for."));
-
-    // What a fetch adds to while it runs, and whose it is
-    private sealed record FetchCounts(ActionProgress Progress, ProxyTraffic Traffic, Guid Owner);
 }

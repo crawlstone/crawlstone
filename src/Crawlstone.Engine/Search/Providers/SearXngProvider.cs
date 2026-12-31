@@ -12,8 +12,7 @@ internal sealed class SearXngProvider(
 {
     public const string ClientName = "Crawlstone.Search.SearXng";
 
-    // Without any language its engines go by where the server stands. Its own `default_lang` still wins, and
-    // words of another language still find pages in it
+    // Or its engines go by where the server stands; a `default_lang` in its settings still wins
     private const string FallbackLanguage = "en";
 
     private readonly SearXngEngines _engines = new(time);
