@@ -21,7 +21,7 @@ interface IPublish : IImage
     string? DockerhubUsername => TryGetValue(() => DockerhubUsername);
 
     [Secret]
-    [Parameter("Its access token, which may read, write and delete")]
+    [Parameter("Its access token, which may read and write")]
     string? DockerhubToken => TryGetValue(() => DockerhubToken);
 
     // The release comes last, so with one the version is out and a second run must not replace its image
@@ -36,9 +36,6 @@ interface IPublish : IImage
         {
             var plan = ReleasePlan.For(Version, StableVersions);
 
-            // Throws on a dead link in the README while nothing is out
-            CreateOverview();
-
             SignIn(Registry, GitHubActions.Instance.Actor, GitHubActions.Instance.Token);
             SignIn(DockerHub, DockerhubUsername, DockerhubToken);
             PushImage(ImageName, plan.ImageTags);
@@ -52,27 +49,6 @@ interface IPublish : IImage
         .Requires(() => Host is GitHubActions)
         .OnlyWhenDynamic(() => DocumentedVersions.Contains(Version))
         .Executes(() => GitRepository.StartWorkflowAsync(DocsWorkflowAttribute.File, Version));
-
-    // Last, so the version and its docs are out even if Docker Hub refuses the text
-    Target PublishOverview => _ => _
-        .Description("Puts the README of the newest version on Docker Hub, on GitHub only")
-        .DependsOn(Publish)
-        .After(PublishDocs)
-        .Requires(() => Host is GitHubActions)
-        .Requires(() => DockerhubUsername)
-        .Requires(() => DockerhubToken)
-        .OnlyWhenDynamic(() => DocumentedVersions[0] == Version)
-        .Executes(async () =>
-        {
-            var overview = CreateOverview();
-            await DockerHubOverview.PublishAsync(overview, DockerHubRepository, DockerhubUsername, DockerhubToken);
-        });
-
-    private string CreateOverview()
-    {
-        var readme = (RootDirectory / "README.md").ReadAllText();
-        return DockerHubOverview.Create(readme, GitRepository, Version.Tag);
-    }
 
     private static void SignIn(string registry, string? username, string? password) =>
         DockerLogin(_ => _

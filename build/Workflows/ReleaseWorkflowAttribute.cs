@@ -13,8 +13,7 @@ class ReleaseWorkflowAttribute : WorkflowAttribute
         InvokedTargets =
         [
             nameof(IPublish.Publish),
-            nameof(IPublish.PublishDocs),
-            nameof(IPublish.PublishOverview)
+            nameof(IPublish.PublishDocs)
         ];
 
         EnableGitHubToken = true;
