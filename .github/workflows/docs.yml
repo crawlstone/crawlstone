@@ -49,8 +49,18 @@ jobs:
         run: dotnet tool restore
       - name: 'Run: Docs'
         run: dotnet fallout Docs
+      - name: 'Run: CompareDocs'
+        env:
+          IndexNowKey: ${{ secrets.INDEX_NOW_KEY }}
+        run: dotnet fallout CompareDocs
+        continue-on-error: true
       - uses: actions/upload-pages-artifact@v5
         with:
           path: artifacts/docs
       - id: deploy
         uses: actions/deploy-pages@v5
+      - name: 'Run: SubmitDocs'
+        env:
+          IndexNowKey: ${{ secrets.INDEX_NOW_KEY }}
+        run: dotnet fallout SubmitDocs
+        continue-on-error: true

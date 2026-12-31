@@ -34,5 +34,17 @@ static class Step
             step.With[key] = value;
             return step;
         }
+
+        public GitHubActionsCustomStep WithSecret(string variable, string secret)
+        {
+            step.Env[variable] = $"${{{{ secrets.{secret} }}}}";
+            return step;
+        }
+
+        public GitHubActionsCustomStep ContinuingOnError()
+        {
+            step.ContinueOnError = true;
+            return step;
+        }
     }
 }

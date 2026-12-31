@@ -85,6 +85,9 @@ publishes only that image and a prerelease, and its docs only while there is no 
   the places. If the tag of SearXNG in `compose.yml` has changed, set that one in `docs/install/` too.
 - The secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` sign in to Docker Hub. The token needs the scope "Read &
   Write". Renew it when it expires.
+- The secret `INDEX_NOW_KEY`, 32 hexadecimal digits you make up or have [Bing](https://www.bing.com/indexnow/getstarted)
+  generate, lets the docs workflow tell Bing and others through IndexNow which pages changed. Without it nothing is
+  submitted. A failed submission isn't repeated and leaves the run green, with a red mark at its step.
 - The description on Docker Hub is written there by hand and names no version, so a release leaves it as it is.
 - The tests don't run there, so run them before. `./build.sh CheckInstall` tries the installation on your machine.
 - Delete a tag whose run failed for good before its release was out. It counts as a version otherwise.
