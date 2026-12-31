@@ -24,7 +24,7 @@ domain.
 Run this on the server, in the folder that shall hold the folder `crawlstone`, with your own domain at the end:
 
 ```bash
-curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.5/install.sh |
+curl -fsSL https://github.com/crawlstone/crawlstone/releases/download/v1.0.0-beta.6/install.sh |
   sh -s -- crawlstone.example.com
 ```
 
