@@ -88,6 +88,7 @@ public static class TelemetryConfiguration
     private static void AddSources(TracerProviderBuilder tracing) =>
         tracing
             .AddProcessor(new SpanRedaction())
+            .AddProcessor(new IdleSpans())
             .AddAspNetCoreInstrumentation(options => options.Filter = IsNoProbe)
             .AddHttpClientInstrumentation()
             .AddNpgsql()
