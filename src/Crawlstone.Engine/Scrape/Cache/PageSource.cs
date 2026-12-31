@@ -28,33 +28,30 @@ internal sealed class PageSource(
     // The traffic of a fetch that several requests wait for counts for the one that started it
     public async Task<ObtainedPage> GetAsync(
         ScrapeRequest request, ActionProgress progress, Deadline deadline, CancellationToken cancellationToken,
-        ProxyTraffic? traffic = null)
+        ProxyTraffic? traffic = null, Guid owner = default)
     {
-        traffic ??= new ProxyTraffic();
+        var counts = new FetchCounts(progress, traffic ?? new ProxyTraffic(), owner);
         var query = PageQuery.Of(request, options.CurrentValue);
 
         return query is null
-            ? await GetAloneAsync(request, progress, traffic, deadline, cancellationToken)
-            : await GetSharedAsync(request, query, traffic, deadline, cancellationToken);
+            ? await GetAloneAsync(request, counts, deadline, cancellationToken)
+            : await GetSharedAsync(request, query, counts, deadline, cancellationToken);
     }
 
     // Whatever has actions comes this way, since its page is of nobody else
     private async Task<ObtainedPage> GetAloneAsync(
-        ScrapeRequest request, ActionProgress progress, ProxyTraffic traffic, Deadline deadline,
-        CancellationToken cancellationToken)
+        ScrapeRequest request, FetchCounts counts, Deadline deadline, CancellationToken cancellationToken)
     {
         if (request.Cache.IsAlone) throw NotCached();
 
         // Awaited to its very end, so that no action begins once the request has its answer
         using var ending = new Deadline(deadline.Remaining + LongestLastWord, clock, cancellationToken);
 
-        var counts = new FetchCounts(progress, traffic);
-
         return await FetchAsync(request, counts, CacheStatus.Bypass, deadline, ending.Token);
     }
 
     private async Task<ObtainedPage> GetSharedAsync(
-        ScrapeRequest request, PageQuery query, ProxyTraffic traffic, Deadline deadline,
+        ScrapeRequest request, PageQuery query, FetchCounts counts, Deadline deadline,
         CancellationToken cancellationToken)
     {
         var isStored = options.CurrentValue.Stores(request);
@@ -64,7 +61,7 @@ internal sealed class PageSource(
         };
 
         var wanted = new PageFlightRequest(
-            query, isStored, deadline, token => ObtainAsync(shared, query, traffic, deadline, token));
+            query, isStored, deadline, token => ObtainAsync(shared, query, counts, deadline, token));
 
         while (true)
         {
@@ -148,7 +145,7 @@ internal sealed class PageSource(
     }
 
     private async Task<ObtainedPage> ObtainAsync(
-        ScrapeRequest request, PageQuery query, ProxyTraffic traffic, Deadline deadline,
+        ScrapeRequest request, PageQuery query, FetchCounts counts, Deadline deadline,
         CancellationToken cancellationToken)
     {
         var cached = await cache.FindAsync(query, cancellationToken);
@@ -159,7 +156,11 @@ internal sealed class PageSource(
             ? CacheStatus.Miss
             : CacheStatus.Bypass;
 
-        var counts = new FetchCounts(new ActionProgress(), traffic);
+        // Without actions, so the progress of the request stays its own
+        counts = counts with
+        {
+            Progress = new ActionProgress()
+        };
 
         return await FetchAsync(request, counts, status, deadline, cancellationToken);
     }
@@ -175,7 +176,8 @@ internal sealed class PageSource(
         var fetch = request.FetchWithin(remaining) with
         {
             Progress = counts.Progress,
-            Traffic = counts.Traffic
+            Traffic = counts.Traffic,
+            Owner = counts.Owner
         };
 
         var outcome = await fetcher.FetchAsync(fetch, cancellationToken);
@@ -199,6 +201,6 @@ internal sealed class PageSource(
     private static CrawlstoneException NotCached() =>
         new(new CrawlstoneError(ErrorCode.NotCached, "No cached page has the age this request asks for."));
 
-    // What a fetch adds to while it runs
-    private sealed record FetchCounts(ActionProgress Progress, ProxyTraffic Traffic);
+    // What a fetch adds to while it runs, and whose it is
+    private sealed record FetchCounts(ActionProgress Progress, ProxyTraffic Traffic, Guid Owner);
 }

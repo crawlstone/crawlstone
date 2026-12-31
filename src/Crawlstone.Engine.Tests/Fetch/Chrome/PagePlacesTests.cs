@@ -81,4 +81,27 @@ public class PagePlacesTests : UnitTestBase
         isEarly.Should().BeFalse();
         Places.Taken.Should().Be(1);
     }
+
+    [Fact]
+    public async Task Given_An_Owner_Who_Holds_Places_One_Who_Holds_None_Comes_First()
+    {
+        // Arrange
+        var (busy, other) = (new Guid(1, 0, 0, new byte[8]), new Guid(2, 0, 0, new byte[8]));
+        _capacity = 2;
+        await Places.EnterAsync(Ct, busy);
+        await Places.EnterAsync(Ct, busy);
+        var next = Places.EnterAsync(Ct, busy);
+        var late = Places.EnterAsync(Ct, other);
+
+        // Act
+        Places.Leave(busy);
+        await late.WaitAsync(Ct);
+        var isEarly = next.IsCompleted;
+        Places.Leave(busy);
+        await next.WaitAsync(Ct);
+
+        // Assert
+        isEarly.Should().BeFalse();
+        Places.Taken.Should().Be(2);
+    }
 }

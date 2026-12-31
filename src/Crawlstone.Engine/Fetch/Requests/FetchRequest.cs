@@ -37,6 +37,11 @@ public sealed record FetchRequest(
     public ProxyTraffic Traffic { get; init; } = new();
 
     /// <summary>
+    /// The key it is for, empty without one; Chrome's places are shared out among them.
+    /// </summary>
+    public Guid Owner { get; init; }
+
+    /// <summary>
     /// Whether a file that is neither a page nor a document is fetched too, such as an image.
     /// </summary>
     public bool TakesFiles { get; init; }

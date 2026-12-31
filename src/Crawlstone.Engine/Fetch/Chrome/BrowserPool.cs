@@ -81,14 +81,14 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
     // Throws BrowserLostException when Chrome ends meanwhile, CrawlstoneException when no context can be had
     public async Task<BrowserLease> LeaseAsync(
         Egress egress, BrowserNewContextOptions options, CancellationToken cancellationToken,
-        ProxyTraffic? traffic = null)
+        ProxyTraffic? traffic = null, Guid owner = default)
     {
         using var either = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _stopping.Token);
 
         try
         {
-            await _places.EnterAsync(either.Token);
-            return await OpenAsync(egress, options, traffic, either.Token);
+            await _places.EnterAsync(either.Token, owner);
+            return await OpenAsync(egress, options, traffic, owner, either.Token);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
@@ -98,7 +98,8 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
 
     // Holds a place, which the lease takes over
     private async Task<BrowserLease> OpenAsync(
-        Egress egress, BrowserNewContextOptions options, ProxyTraffic? traffic, CancellationToken cancellationToken)
+        Egress egress, BrowserNewContextOptions options, ProxyTraffic? traffic, Guid owner,
+        CancellationToken cancellationToken)
     {
         ChromeProcess? chrome = null;
         GatewaySession? session = null;
@@ -110,13 +111,13 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
             var context = await CreateContextAsync(chrome, session, options, cancellationToken);
             FetchTelemetry.CountPage(1);
 
-            return new BrowserLease(context, session, chrome, lease => Track(ReleaseAsync(lease)));
+            return new BrowserLease(context, session, chrome, lease => Track(ReleaseAsync(lease, owner)));
         }
         catch
         {
             session?.Dispose();
             chrome?.Leave();
-            _places.Leave();
+            _places.Leave(owner);
             throw;
         }
     }
@@ -222,7 +223,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         }
     }
 
-    private async Task ReleaseAsync(BrowserLease lease)
+    private async Task ReleaseAsync(BrowserLease lease, Guid owner)
     {
         lease.Session.Dispose();
 
@@ -240,7 +241,7 @@ internal sealed partial class BrowserPool : IHostedService, IDisposable
         }
 
         lease.Chrome.Leave();
-        _places.Leave();
+        _places.Leave(owner);
         FetchTelemetry.CountPage(-1);
     }
 

@@ -85,7 +85,8 @@ internal sealed class BrowserRung(
     private async Task<FetchedPage> LoadOnceAsync(
         FetchRequest request, Egress egress, PagePatience patience, CancellationToken cancellationToken)
     {
-        using var lease = await pool.LeaseAsync(egress, profile.Create(request), cancellationToken, request.Traffic);
+        using var lease = await pool.LeaseAsync(
+            egress, profile.Create(request), cancellationToken, request.Traffic, request.Owner);
         var loading = VisitAsync(lease, request, egress, patience, cancellationToken);
 
         try

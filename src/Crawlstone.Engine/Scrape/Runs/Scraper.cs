@@ -276,7 +276,9 @@ internal sealed partial class Scraper(
 
         try
         {
-            return await pages.GetAsync(run.Request, run.Progress, deadline, cancellationToken, run.Entry.Traffic);
+            return await pages.GetAsync(
+                run.Request, run.Progress, deadline, cancellationToken, run.Entry.Traffic,
+                run.Caller.KeyId ?? Guid.Empty);
         }
         catch (CrawlstoneException exception) when (exception.Error.Code is ErrorCode.Timeout)
         {

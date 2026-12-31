@@ -111,7 +111,7 @@ how to connect a provider, which you can also do in the dashboard.
 | Variable | Default | What it does |
 |---|---|---|
 | `BROWSER_ENABLED` | `true` | Loads pages that need it in Chrome. |
-| `BROWSER_MAX_PAGES` | `4` | Pages in Chrome at once, 1 to 32. Raise the [memory](operations.md#memory) first. |
+| `BROWSER_MAX_PAGES` | `4` | Pages in Chrome at once, 1 to 32. When all are taken, the key with the fewest gets the next one. Raise the [memory](operations.md#memory) first. |
 | `BROWSER_RECYCLE_AFTER_PAGES` | `100` | Starts a fresh Chrome after this many pages, up to 10,000. |
 | `BROWSER_SETTLE_MS` | `500` | How long a page must load nothing new to count as complete, 50 to 10,000. |
 | `BROWSER_MAX_SETTLE_MS` | `5000` | How long Crawlstone waits for that at most, 50 to 60,000. |
