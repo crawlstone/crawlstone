@@ -32,9 +32,18 @@ class DocsWorkflowAttribute : WorkflowAttribute
 
     protected override IReadOnlyList<GitHubActionsStep> StepsAfter =>
     [
+        IndexNowStep(nameof(IIndexNow.CompareDocs)),
         Step.Use("actions/upload-pages-artifact@v5")
             .WithInput("path", IDocs.SiteFolder),
         Step.Use("actions/deploy-pages@v5")
-            .WithId("deploy")
+            .WithId("deploy"),
+        IndexNowStep(nameof(IIndexNow.SubmitDocs))
     ];
+
+    // The docs go online even when a search engine can't be told
+    private static GitHubActionsStep IndexNowStep(string target) =>
+        Step.Run($"dotnet fallout {target}")
+            .WithName($"Run: {target}")
+            .WithSecret(nameof(IIndexNow.IndexNowKey), "INDEX_NOW_KEY")
+            .ContinuingOnError();
 }

@@ -25,12 +25,14 @@
       "type": "string",
       "enum": [
         "CheckInstall",
+        "CompareDocs",
         "Compile",
         "Docs",
         "Image",
         "Publish",
         "PublishDocs",
         "SetUpTestEnvironment",
+        "SubmitDocs",
         "Test"
       ]
     },
@@ -121,6 +123,11 @@
         "DockerhubUsername": {
           "type": "string",
           "description": "The Docker Hub account that pushes the image"
+        },
+        "IndexNowKey": {
+          "type": "string",
+          "description": "The key the docs show to the search engines of IndexNow. Without one nothing is submitted",
+          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
         },
         "Solution": {
           "type": "string",
