@@ -46,6 +46,8 @@ public static class MessagingConfiguration
         options.Durability.DrainTimeout = drainTimeout;
         // A commit whose answer got lost leaves messages this node owns and doesn't know, else until its next start
         options.Durability.InboxStaleTime = LongestUntaken;
+        // A trace every few seconds that says nothing but that this node is alive
+        options.Durability.NodeAssignmentHealthCheckTracingEnabled = false;
         options.AutoBuildMessageStorageOnStartup = AutoCreate.CreateOrUpdate;
 
         options.Policies.AutoApplyTransactions();
