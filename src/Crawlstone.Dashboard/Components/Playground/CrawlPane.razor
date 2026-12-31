@@ -143,7 +143,7 @@
     private CrawlRequest? Read()
     {
         var validation = Validator.Validate(Draft);
-        ShowErrors(PlaygroundErrors.Of(validation));
+        ShowErrors(PlaygroundErrors.Of(validation, Draft));
         StateHasChanged();
 
         return validation.IsValid
