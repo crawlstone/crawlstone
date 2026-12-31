@@ -49,7 +49,7 @@ public static class TelemetryConfiguration
             .ConfigureResource(resource => Describe(resource, builder.Environment))
             .WithTracing(AddSources)
             .WithMetrics(AddMeters)
-            .WithLogging();
+            .WithLogging(AddRedaction, options => options.IncludeFormattedMessage = true);
 
         builder.Services.ConfigureMarten(TrackMarten);
         if (builder.Environment.IsProduction()) builder.Logging.AddCrawlstoneConsole(isProduction: true);
@@ -92,6 +92,8 @@ public static class TelemetryConfiguration
             .AddHttpClientInstrumentation()
             .AddNpgsql()
             .AddSource(WolverineTracing.ActivitySource.Name, MartenInstruments, CrawlstoneInstruments);
+
+    private static void AddRedaction(LoggerProviderBuilder logging) => logging.AddProcessor(new LogRedaction());
 
     // An orchestrator asks every few seconds, and nobody looks at the answers
     private static bool IsNoProbe(HttpContext context) => !context.Request.Path.StartsWithSegments("/health");
