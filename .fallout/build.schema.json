@@ -30,7 +30,6 @@
         "Image",
         "Publish",
         "PublishDocs",
-        "PublishOverview",
         "SetUpTestEnvironment",
         "Test"
       ]
@@ -116,7 +115,7 @@
       "properties": {
         "DockerhubToken": {
           "type": "string",
-          "description": "Its access token, which may read, write and delete",
+          "description": "Its access token, which may read and write",
           "default": "Secrets must be entered via 'fallout :secrets [profile]'"
         },
         "DockerhubUsername": {

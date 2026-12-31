@@ -78,14 +78,14 @@ commit them with it.
 
 Push a tag to the commit on `main`, such as `git tag v1.2.0 && git push origin v1.2.0`. The release workflow
 builds the image, installs it as on a server, and publishes it as `1.2.0` on GitHub and Docker Hub, with a GitHub
-release. The newest version is also `1.2` and `latest`. Then it starts the docs workflow and, for the newest version,
-puts the README on Docker Hub with full links. A tag such as `v1.2.0-rc.1` publishes only that image and a prerelease,
-and its docs and README only while there is no stable version.
+release. The newest version is also `1.2` and `latest`. Then it starts the docs workflow. A tag such as `v1.2.0-rc.1`
+publishes only that image and a prerelease, and its docs only while there is no stable version.
 
 - Before you tag, set the new version in every guide and the README: `git grep -n 1.0.0-beta.5 README.md docs deploy` finds
   the places. If the tag of SearXNG in `compose.yml` has changed, set that one in `docs/install/` too.
-- The secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` sign in to Docker Hub. The token needs the scope "Read, Write,
-  Delete", or the README is refused. Renew it when it expires.
+- The secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` sign in to Docker Hub. The token needs the scope "Read &
+  Write". Renew it when it expires.
+- The description on Docker Hub is written there by hand and names no version, so a release leaves it as it is.
 - The tests don't run there, so run them before. `./build.sh CheckInstall` tries the installation on your machine.
 - Delete a tag whose run failed for good before its release was out. It counts as a version otherwise.
 
