@@ -167,6 +167,24 @@ signs in again, the local admin with a recovery code if two-factor sign-in is on
 credentials of the model, the proxies and a provider saved in the dashboard, running jobs with a webhook or their own
 headers, and the webhook signing secret. No webhook is sent until you set a new one.
 
+## Traces, metrics and logs
+
+Crawlstone sends all three over OTLP, the protocol of OpenTelemetry, once it knows a collector:
+
+```bash
+OTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4317
+```
+
+Port 4318 needs `OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf` too. The
+[OpenTelemetry Collector](https://opentelemetry.io/docs/collector/) passes everything on, for example to Tempo,
+Prometheus and Loki. A service that takes OTLP itself, such as Grafana Cloud, needs no collector: set its address, the
+protocol and `OTEL_EXPORTER_OTLP_HEADERS` with its key.
+
+- These are [environment variables](configuration.md#logs-and-telemetry) only. Restart Crawlstone after a change.
+- What is sent names no page you scrape, no search words, no API key and no address of a caller. Of an exception it has
+  the type and the stack trace, and the container's own log has the message too.
+- When nothing arrives, the log says `Telemetry does not reach the collector`.
+
 ## Troubleshooting
 
 `docker compose logs crawlstone` shows the log.
