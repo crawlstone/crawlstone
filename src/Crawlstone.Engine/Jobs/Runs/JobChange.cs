@@ -178,6 +178,23 @@ public sealed class JobChange(
     /// </summary>
     public void Cancel(string by)
     {
+        EndCancelled(by);
+        if (Progress.WebhookEvents.Count > 0) DropDeliveries();
+        if (Progress.TellsOfCancel) Tell(WebhookEvent.Completed);
+    }
+
+    /// <summary>
+    /// Cancels a job its host refuses. Nobody asked for silence, so the webhook still hears of the pages, the refused
+    /// one last.
+    /// </summary>
+    public void CancelRefused(string by)
+    {
+        EndCancelled(by);
+        if (Progress.TellsOfCancel) Tell(WebhookEvent.Completed);
+    }
+
+    private void EndCancelled(string by)
+    {
         CancelOpenPages();
 
         End(JobStatus.Cancelled, new JobCancelled(
@@ -187,9 +204,6 @@ public sealed class JobChange(
             Failed: Progress.Failed,
             ExpiresAt: ExpiresAt,
             WithoutActions: Progress.WithoutActions));
-
-        if (Progress.WebhookEvents.Count > 0) DropDeliveries();
-        if (Progress.TellsOfCancel) Tell(WebhookEvent.Completed);
     }
 
     // What is on its way still gets its answer

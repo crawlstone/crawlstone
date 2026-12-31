@@ -98,6 +98,23 @@ public class HostRefusalTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Refused_Job_Its_Webhook_Still_Hears_Of_Its_Pages()
+    {
+        // Arrange
+        var receiver = NewReceiver();
+        var site = NewSite();
+        site.Answer = AnswerUntil(site.Url("/2"));
+
+        // Act
+        await StartAsync(OneByOne(receiver.Webhook, site.Urls(3)));
+        await receiver.WaitForAsync(3, Ct);
+
+        // Assert
+        receiver.Types.Should().Equal("job.started", "job.page", "job.page");
+        receiver.Received[^1].Body.Should().Contain("payment_required");
+    }
+
+    [Fact]
     public async Task Given_A_Crawl_Refused_At_Its_Start_It_Is_Cancelled_And_Not_Failed()
     {
         // Arrange

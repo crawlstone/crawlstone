@@ -108,7 +108,17 @@ internal sealed class PageRunner(
         // Another instance has begun with them, and finishes the page
         if (attempt.HasActions && !await actions.TryClaimAsync(work.Page.Id, cancellationToken)) return;
 
-        var outcome = await ScrapeAsync(work, attempt, cancellationToken);
+        PageOutcome outcome;
+
+        try
+        {
+            outcome = await ScrapeAsync(work, attempt, cancellationToken);
+        }
+        catch (PagePostponedException)
+        {
+            visit.LeaveHostUnused();
+            throw;
+        }
 
         // Before the sitemaps, which take their time: should Crawlstone end over them, the page can begin again
         if (attempt.HasActions && !await attempt.MayHaveActedAsync()) outcome = await ReleaseAsync(work, outcome);

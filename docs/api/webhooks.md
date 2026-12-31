@@ -47,7 +47,7 @@ its address and state but without its content. [Get that](crawl.md#follow-a-job)
 Answer with a 2xx status within 10 seconds. Otherwise Crawlstone tries again after 1, 5 and 15 minutes. The `id` stays
 the same, so you can tell a repeated event from a new one.
 
-- A job that you cancel sends nothing.
+- A job that is cancelled sends no end. If you cancel it, its waiting events are dropped too.
 - After a failed try, `job.completed` can arrive before an earlier page's event.
 - A job started through `/v2` sends Firecrawl's events instead, signed in `X-Firecrawl-Signature`. There, every end is
   `completed`, a cancelled job's too, as Firecrawl has no other event.

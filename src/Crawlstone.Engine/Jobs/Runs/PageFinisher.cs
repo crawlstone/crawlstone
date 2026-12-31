@@ -56,7 +56,7 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         if (outcome.Findings is { } findings) await frontier.AddAsync(page, findings, cancellationToken);
 
         if (outcome.EndsJobBy is { } by)
-            await changes.CancelAsync(session, change, by, cancellationToken);
+            change.CancelRefused(by);
         else
             await GoOnAsync(change, job!, page, outcome, cancellationToken);
 

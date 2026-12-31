@@ -69,16 +69,6 @@ public sealed class JobChanges(
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    /// <summary>
-    /// Cancels the job as part of its change, under the lock of its webhook lane too.
-    /// </summary>
-    public async Task CancelAsync(
-        IDocumentSession session, JobChange change, string by, CancellationToken cancellationToken)
-    {
-        await LockAsync(session, WebhookLane.LockOf(change.JobId), cancellationToken);
-        change.Cancel(by);
-    }
-
     public async Task SaveAsync(JobChange change, CancellationToken cancellationToken)
     {
         await change.SaveAsync(cancellationToken);
