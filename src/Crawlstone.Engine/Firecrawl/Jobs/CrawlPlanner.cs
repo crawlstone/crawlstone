@@ -148,7 +148,7 @@ internal sealed class CrawlPlanner(IPageExtractors models, ModelPlaces places, N
     private static CrawlstoneException NoModel() =>
         new(new CrawlstoneError(
             ErrorCode.LlmUnavailable,
-            $"`{Field}` needs a language model, and none is set up. An administrator can add one in the dashboard. "
+            $"`{Field}` needs a language model, and none is set up. One can be added in the dashboard. "
             + "Without one, leave it out and set options such as `includePaths`.")
         {
             NotConfigured = true

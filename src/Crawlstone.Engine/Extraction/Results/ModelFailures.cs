@@ -10,7 +10,7 @@ internal static class ModelFailures
     public static CrawlstoneException NotConfigured() =>
         new(new CrawlstoneError(
             ErrorCode.LlmUnavailable,
-            "No language model is set up. An administrator can add one in the dashboard.")
+            "No language model is set up. One can be added in the dashboard.")
         {
             NotConfigured = true
         });
