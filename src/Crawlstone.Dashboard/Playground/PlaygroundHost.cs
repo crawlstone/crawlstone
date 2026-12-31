@@ -20,6 +20,11 @@ public sealed record PlaygroundHost(Uri Api)
     public bool HasCache { get; init; } = true;
 
     /// <summary>
+    /// Whether pages can go through a proxy, or the options for that are left out.
+    /// </summary>
+    public bool HasProxies { get; init; } = true;
+
+    /// <summary>
     /// Whether a language model answers for this person.
     /// </summary>
     public bool HasModel { get; init; }

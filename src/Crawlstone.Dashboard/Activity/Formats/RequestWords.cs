@@ -17,6 +17,11 @@ internal static class RequestWords
             ? code.Label
             : "Unknown reason";
 
+    public static string ResultOf(RequestRecord record) =>
+        record.HasStartedJob
+            ? "Started"
+            : record.Outcome.Label;
+
     public static string TargetLabelOf(RequestKind kind) =>
         kind switch
         {

@@ -69,6 +69,7 @@ public class PostCrawlEndpointTests(JobsFixture fixture) : JobsTestBase(fixture)
         // Assert
         record.Kind.Should().Be(RequestKind.Crawl);
         record.Outcome.Should().Be(RequestOutcome.Succeeded);
+        record.HasStartedJob.Should().BeTrue();
         record.Host.Should().Be(site.Host);
         record.Options.Should().Contain("Cookie");
         record.Options.Should().NotContain(Job.Secret);

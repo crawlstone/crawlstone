@@ -84,7 +84,7 @@
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Result" Class="request-result">
                     <Template Context="record">
-                        <StatusDot Tone="RequestDetails.ToneOf(record.Outcome)">@record.Outcome.Label</StatusDot>
+                        <StatusDot Tone="RequestDetails.ToneOf(record)">@RequestWords.ResultOf(record)</StatusDot>
                     </Template>
                 </DataTableColumn>
                 <DataTableColumn TItem="RequestRecord" Title="Fetched" Class="request-wide request-fetched"

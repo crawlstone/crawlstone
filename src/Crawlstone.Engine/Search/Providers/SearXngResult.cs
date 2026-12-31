@@ -21,6 +21,10 @@ internal sealed record SearXngResult
     [JsonPropertyName("engine")]
     public string? Engine { get; init; }
 
+    // All that found the page, `engine` among them
+    [JsonPropertyName("engines")]
+    public JsonElement? Engines { get; init; }
+
     [JsonPropertyName("publishedDate")]
     public string? PublishedDate { get; init; }
 
@@ -40,6 +44,21 @@ internal sealed record SearXngResult
     // Such as `1500×1000` or `1231x720`
     [JsonPropertyName("resolution")]
     public string? Resolution { get; init; }
+
+    [JsonIgnore]
+    public IEnumerable<string> FoundBy
+    {
+        get
+        {
+            if (Engine is { } first) yield return first;
+            if (Engines is not { ValueKind: JsonValueKind.Array } all) yield break;
+
+            foreach (var engine in all.EnumerateArray())
+            {
+                if (engine.ValueKind is JsonValueKind.String) yield return engine.GetString()!;
+            }
+        }
+    }
 
     // When the page came out: a date, else the engine's own words for it
     [JsonIgnore]

@@ -22,6 +22,7 @@ internal sealed class SourceSearch(
     public async Task<SourceOutcome> SearchAsync(SearchRequest request, SearchSource source, Deadline deadline)
     {
         var failures = new List<string>();
+        SearchProviderKind? foundNothing = null;
 
         foreach (var provider in ProvidersOf(source))
         {
@@ -45,6 +46,12 @@ internal sealed class SourceSearch(
                     Failures = failures
                 };
             }
+            catch (SearchProviderException failure) when (failure.FoundNothing)
+            {
+                SearchTelemetry.ProviderCalled(provider.Kind, "ok");
+                foundNothing = provider.Kind;
+                failures.Add($"{name}: {failure.Message}.");
+            }
             catch (SearchProviderException failure)
             {
                 Note(provider, source, failure, settings);
@@ -61,7 +68,9 @@ internal sealed class SourceSearch(
 
         return new SourceOutcome(source)
         {
-            Failures = failures
+            Provider = foundNothing,
+            Failures = foundNothing is null ? failures : [],
+            Warnings = foundNothing is null ? [] : failures
         };
     }
 
@@ -161,7 +170,13 @@ internal sealed class SourceSearch(
     {
         if (query.Page == 1 && result.Hits.Count == 0 && result.HasFailedEngines)
             throw new SearchProviderException(
-                SearchFailureReason.Unavailable, "found nothing, since engines it asked did not answer");
+                SearchFailureReason.Unavailable,
+                result.DoMostEnginesAnswer
+                    ? "found nothing, and some engines it asked did not answer"
+                    : "found nothing, since engines it asked did not answer")
+            {
+                FoundNothing = result.DoMostEnginesAnswer
+            };
     }
 
     private static ProviderQuery QueryOf(SearchRequest request, SearchSource source, int page) =>

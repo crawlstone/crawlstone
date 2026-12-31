@@ -47,7 +47,7 @@ public class JobsPageTests : JobsPageTestBase
         // Assert
         cut.WaitForAssertion(() => cut.Find(".job-link").TextContent.Trim().Should().Be("shop.example"));
         cut.Find(".job-start").TextContent.Should().Be("first page");
-        cut.FindAll("tbody td")[1].TextContent.Trim().Should().Be("Batch scrape");
+        cut.FindAll(".data-table-body td")[1].TextContent.Trim().Should().Be("Batch scrape");
     }
 
     [Fact]
@@ -336,7 +336,7 @@ public class JobsPageTests : JobsPageTestBase
         cut.WaitForAssertion(
             () => cut.Find("[role=progressbar]").GetAttribute("aria-valuetext").Should().Be("128 of 128"),
             Timeouts.Render);
-        cut.Find("tbody").TextContent.Should().Contain("Completed");
+        cut.Find(".data-table-body").TextContent.Should().Contain("Completed");
         Jobs.Asked.Should().ContainSingle();
     }
 }

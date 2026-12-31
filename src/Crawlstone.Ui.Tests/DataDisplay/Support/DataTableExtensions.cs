@@ -38,9 +38,9 @@ public static class DataTableExtensions
 
         public string? SortIcon(string title) => cut.SortButton(title).QuerySelector("svg")!.GetAttribute("data-icon");
 
-        public bool Settled() => cut.FindAll("tbody tr[aria-hidden]").Count == 0;
+        public bool Settled() => cut.FindAll(".data-table-body tr[aria-hidden]").Count == 0;
 
         // The rows that stand in for rows whose page is still loading
-        public int SkeletonRows() => cut.FindAll("tbody tr.data-table-row[aria-hidden]").Count;
+        public int SkeletonRows() => cut.FindAll(".data-table-body tr.data-table-row[aria-hidden]").Count;
     }
 }

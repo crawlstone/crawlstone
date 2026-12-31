@@ -47,6 +47,42 @@ public class PlaygroundPageTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public async Task Given_Several_Wrong_Options_Each_Field_Says_So_At_Once()
+    {
+        // Arrange
+        var cut = RenderPage("?url=example.com&wait=soon&timeout=5&country=x1");
+
+        // Act
+        await cut.Find("form.bar").SubmitAsync();
+        var problems = cut.FindAll(".form-field-error").Select(error => error.TextContent.Trim());
+
+        // Assert
+        problems.Should().BeEquivalentTo(
+            "Enter a whole number.",
+            "The timeout must be between 1000 and 300000 milliseconds.",
+            "The country must be a two-letter code, such as “at”.");
+    }
+
+    [Theory]
+    [InlineData(true, "", true)]
+    [InlineData(false, "", false)]
+    [InlineData(false, "&proxy=Always", true)]
+    public void The_Options_For_A_Proxy_Show_Where_There_Is_One_Or_One_Is_Asked_For(
+        bool hasProxies, string query, bool isShown)
+    {
+        // Arrange
+        Proxies.HasProxies = hasProxies;
+
+        // Act
+        var cut = RenderPage($"?mobile=true{query}");
+        var labels = cut.FindAll("label").Select(label => label.TextContent.Trim()).ToList();
+
+        // Assert
+        labels.Contains("Use a proxy").Should().Be(isShown);
+        labels.Contains("Country").Should().Be(isShown);
+    }
+
+    [Fact]
     public async Task The_Signed_In_Person_Is_The_Caller()
     {
         // Act

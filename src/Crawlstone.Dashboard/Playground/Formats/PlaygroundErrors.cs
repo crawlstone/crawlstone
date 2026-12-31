@@ -1,5 +1,9 @@
-using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Dashboard.Playground.Drafts;
+using Crawlstone.Engine.Infrastructure.Errors;
+using Crawlstone.Engine.Infrastructure.Options;
+using Crawlstone.Engine.Jobs.Requests;
+using Crawlstone.Engine.Scrape.Requests;
+using Crawlstone.Engine.Search.Requests;
 using FluentValidation.Results;
 
 namespace Crawlstone.Dashboard.Playground.Formats;
@@ -8,6 +12,12 @@ namespace Crawlstone.Dashboard.Playground.Formats;
 internal static class PlaygroundErrors
 {
     public static IReadOnlyDictionary<string, string> None { get; } = new Dictionary<string, string>();
+
+    private static readonly ScrapeRequestValidator PageRules = new();
+
+    private static readonly CrawlRequestValidator CrawlRules = new();
+
+    private static readonly SearchRequestValidator SearchRules = new();
 
     private const string Formats = "formats";
 
@@ -52,6 +62,66 @@ internal static class PlaygroundErrors
         validation
             .ToDictionary()
             .ToDictionary(field => field.Key, field => field.Value[0]);
+
+    // The same with what the API would refuse, so nobody mends one field only to hear of the next
+    public static IReadOnlyDictionary<string, string> Of(ValidationResult validation, ScrapeDraft draft) =>
+        validation.IsValid
+            ? Of(validation)
+            : WithRefusal(Of(validation), () => CheckPage(draft), refusal => Of(refusal, draft));
+
+    public static IReadOnlyDictionary<string, string> Of(ValidationResult validation, CrawlDraft draft)
+    {
+        var found = Of(validation);
+        if (validation.IsValid) return found;
+
+        // The rules of a crawl stop before those of its pages
+        var ofCrawl = WithRefusal(found, () => CheckCrawl(draft), refusal => Of(refusal, draft));
+        return WithRefusal(ofCrawl, () => CheckPage(draft), refusal => Of(refusal, (ScrapeDraft)draft));
+    }
+
+    public static IReadOnlyDictionary<string, string> Of(ValidationResult validation, SearchDraft draft) =>
+        validation.IsValid
+            ? Of(validation)
+            : WithRefusal(Of(validation), () => SearchRules.ValidateOrRefuse(draft.Read()), Of);
+
+    private static void CheckPage(ScrapeDraft draft)
+    {
+        var request = draft.Read();
+        PageRules.ValidateOrRefuse(request with { Url = TargetUrl.Complete(request.Url) });
+    }
+
+    private static void CheckCrawl(CrawlDraft draft)
+    {
+        var request = draft.ReadCrawl();
+        CrawlRules.ValidateOrRefuse(request with { Url = TargetUrl.Complete(request.Url) });
+    }
+
+    private static IReadOnlyDictionary<string, string> WithRefusal(
+        IReadOnlyDictionary<string, string> found, Action check,
+        Func<Exception, IReadOnlyDictionary<string, string>> errorsOf)
+    {
+        try
+        {
+            check();
+            return found;
+        }
+        catch (CrawlstoneException refusal)
+        {
+            // What can't be read is left out of the request, so its part of it says nothing more
+            var others = errorsOf(refusal).Where(error => !found.Keys.Any(field => IsSamePart(field, error.Key)));
+            return new Dictionary<string, string>(found.Concat(others));
+        }
+    }
+
+    private static bool IsSamePart(string field, string other) => PartOf(field) == PartOf(other);
+
+    private static string PartOf(string field) =>
+        field switch
+        {
+            Formats or ScrapeDraft.PromptField or ScrapeDraft.SchemaField => Formats,
+            _ when field.StartsWith("actions", StringComparison.Ordinal) => "browser.actions",
+            _ => field
+        };
 
     // The refusal's messages by field, none for a failure of another kind
     public static IReadOnlyDictionary<string, string> Of(Exception? failure) =>

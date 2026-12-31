@@ -405,8 +405,8 @@ public class JobDetailPageTests : ComponentTestBase
         var cut = Show(Running with { HasWebhook = true });
 
         // Assert
-        cut.WaitForElement(".job-deliveries tbody tr", Timeouts.Render);
-        cut.Find(".job-deliveries tbody").TextContent.Should().Contain(words);
+        cut.WaitForElement(".job-deliveries .data-table-body tr", Timeouts.Render);
+        cut.Find(".job-deliveries .data-table-body").TextContent.Should().Contain(words);
     }
 
     [Fact]

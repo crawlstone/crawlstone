@@ -203,6 +203,50 @@ public class SearXngProviderTests : UnitTestBase
     }
 
     [Theory]
+    [InlineData(new[] { "google", "mwmbl" }, "duckduckgo", 0, true)]
+    [InlineData(new[] { "google", "mwmbl", "brave" }, "google", 0, true)]
+    [InlineData(new[] { "google", "mwmbl" }, "google", 0, false)]
+    [InlineData(new[] { "google" }, "google", 0, false)]
+    [InlineData(new[] { "google", "mwmbl" }, "duckduckgo", 61, false)]
+    public async Task Given_No_Hit_It_Knows_Whether_Most_Engines_That_Work_Did_Answer(
+        string[] working, string refused, int minutesLater, bool doAnswer)
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXngFoundBy(working, "duckduckgo"));
+        await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXngWithout(refused));
+        site.Clock.Advance(TimeSpan.FromMinutes(minutesLater));
+
+        // Act
+        var result = await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+
+        // Assert
+        result.HasFailedEngines.Should().BeTrue();
+        result.DoMostEnginesAnswer.Should().Be(doAnswer);
+    }
+
+    [Fact]
+    public async Task Given_No_Hit_In_A_Time_Range_Engines_Of_Other_Searches_Dont_Count()
+    {
+        // Arrange
+        await using var site = await ProviderSite.StartAsync(Searching.Key);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXngFoundBy(["google", "mwmbl"], "duckduckgo"));
+        await site.SearXng.SearchAsync(ProviderQueries.Of(Searching.Query), Ct);
+        site.Loopback.Answer("/search", ProviderAnswers.SearXngWithout("duckduckgo"));
+        var lastWeek = ProviderQueries.Of(Searching.Query) with
+        {
+            TimeRange = new(TimeRangePreset.Week)
+        };
+
+        // Act
+        var result = await site.SearXng.SearchAsync(lastWeek, Ct);
+
+        // Assert
+        result.DoMostEnginesAnswer.Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData("""{"results":null}""", "answered without results")]
     [InlineData("""{"results":{}}""", "answered with something Crawlstone can't read")]
     [InlineData("""{"results":[7]}""", "answered with something Crawlstone can't read")]

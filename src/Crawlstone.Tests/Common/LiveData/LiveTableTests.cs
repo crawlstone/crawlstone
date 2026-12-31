@@ -46,7 +46,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
         // Assert
         await ShowsAsync("running", "done", "running");
         _made.Should().Be(made);
-        _cut.FindAll("tbody tr.data-table-row[aria-hidden]").Count.Should().Be(0);
+        _cut.FindAll(".data-table-body tr.data-table-row[aria-hidden]").Count.Should().Be(0);
         source.Requests.Should().ContainSingle();
     }
 
@@ -86,10 +86,14 @@ public sealed class LiveTableTests : DataDisplayTestBase
         await AdvanceAsync();
 
         // Assert
-        _cut.FindAll("tbody tr.data-table-row").Last().GetAttribute("aria-rowindex").Should().Be($"{PageSize + 1}");
+        _cut
+            .FindAll(".data-table-body tr.data-table-row")
+            .Last()
+            .GetAttribute("aria-rowindex")
+            .Should().Be($"{PageSize + 1}");
         await _cut.WaitForAssertionAsync(() => States()[^1].Should().Be("done"), Timeouts.Render);
         source.Reads.Should().HaveCount(2);
-        _cut.FindAll("tbody tr.data-table-row[aria-hidden]").Count.Should().Be(0);
+        _cut.FindAll(".data-table-body tr.data-table-row[aria-hidden]").Count.Should().Be(0);
     }
 
     [Fact]
@@ -442,7 +446,7 @@ public sealed class LiveTableTests : DataDisplayTestBase
     private IReadOnlyList<string> States() =>
     [
         .. _cut
-            .FindAll("tbody tr.data-table-row button")
+            .FindAll(".data-table-body tr.data-table-row button")
             .Select(button => button.TextContent)
     ];
 

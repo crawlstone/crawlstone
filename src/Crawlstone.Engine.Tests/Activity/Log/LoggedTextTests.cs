@@ -12,6 +12,7 @@ public class LoggedTextTests : UnitTestBase
     [InlineData("http://EXAMPLE.org:8080/A", "http://example.org:8080/A")]
     [InlineData("https://münchen.example/", "https://xn--mnchen-3ya.example/")]
     [InlineData("http://[::1]:80/a", "http://[::1]/a")]
+    [InlineData("ftp://anna:geheim@example.org/a?token=geheim", "ftp://example.org/")]
     public void Given_A_Url_It_Is_Kept_With_Its_Query(string url, string expected)
     {
         // Act
@@ -30,6 +31,9 @@ public class LoggedTextTests : UnitTestBase
     [InlineData("https://example.org/a?password=geheim")]
     [InlineData("https://example.org/a?accessToken=geheim")]
     [InlineData("javascript:geheim")]
+    [InlineData("mailto:geheim@example.org")]
+    [InlineData("token://geheim")]
+    [InlineData("file:///home/geheim")]
     [InlineData("https://\u0378.example/geheim")]
     public void Given_A_Secret_In_A_Url_It_Is_Left_Out(string url)
     {

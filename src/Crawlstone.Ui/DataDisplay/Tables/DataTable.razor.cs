@@ -139,6 +139,8 @@ public partial class DataTable<TItem> : IDisposable, IAsyncDisposable
             ? Items is { Count: 0 }
             : _pages is { Count: 0, IsComplete: true };
 
+    private bool IsShowingRows => !IsLoading && !IsFailed && !IsEmpty;
+
     private float RowSize =>
         Density == DataTableDensity.Compact
             ? CompactRowSize

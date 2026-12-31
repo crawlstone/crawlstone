@@ -55,7 +55,18 @@
                         }
                     </tr>
                 </thead>
-                <tbody>
+                @if (IsShowingRows)
+                {
+                    @* Virtualize has no row before the browser says how many fit, which takes a slow line seconds.
+                       They stand first, since it pushes down what follows by the height of all rows *@
+                    <tbody class="data-table-awaited" aria-hidden="true">
+                        @for (var skeleton = 0; skeleton < SkeletonRows; skeleton++)
+                        {
+                            @SkeletonRow
+                        }
+                    </tbody>
+                }
+                <tbody class="data-table-body">
                     @if (IsLoading)
                     {
                         @for (var skeleton = 0; skeleton < SkeletonRows; skeleton++)

@@ -15,6 +15,7 @@ namespace Crawlstone.Engine.Proxies;
 public sealed class ProxyPool(
     ProxyCatalog catalog, ProxySelector selector, ProxyActivity activity, ProxyHealthLog log, ProxyHealthWriter writer,
     ProxyChecks checks, IDocumentStore store, TimeProvider time, IOptionsMonitor<ProxiesOptions> options)
+    : IProxyPresence
 {
     private static readonly TimeSpan RestAtHost = TimeSpan.FromMinutes(30);
 
@@ -25,6 +26,15 @@ public sealed class ProxyPool(
     /// When pages go through a proxy.
     /// </summary>
     public ProxyPolicy Policy => options.CurrentValue.Use;
+
+    /// <inheritdoc />
+    public async Task<bool> HasProxiesAsync(CancellationToken cancellationToken)
+    {
+        if (Policy is ProxyPolicy.Never) return false;
+
+        var proxies = await catalog.ListAsync(cancellationToken);
+        return proxies.Any(state => state.Proxy.Enabled);
+    }
 
     /// <summary>
     /// Picks a proxy for the page.

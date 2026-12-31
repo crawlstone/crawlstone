@@ -93,7 +93,7 @@ public class JobPagesTableTests : ComponentTestBase
         cut.WaitForElement(".job-page-open");
 
         // Assert
-        cut.Find("td.job-page-wide").TextContent.Trim().Should().Be(expected);
+        cut.Find(".data-table-body td.job-page-wide").TextContent.Trim().Should().Be(expected);
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public class JobPagesTableTests : ComponentTestBase
 
         // Assert
         cut.WaitForAssertion(
-            () => cut.Find("tbody").TextContent.Should().Contain(JobPageState.Failed.ToString()), Timeouts.Render);
+            () => cut.Find(".data-table-body").TextContent.Should().Contain(JobPageState.Failed.ToString()), Timeouts.Render);
         cut.Find(".job-page-open").TextContent.Trim().Should().Be("/guides/a");
         _jobs.Listed.Should().ContainSingle();
     }

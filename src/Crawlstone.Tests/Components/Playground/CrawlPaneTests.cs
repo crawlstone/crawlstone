@@ -43,6 +43,23 @@ public class CrawlPaneTests : PlaygroundPageTestBase
     }
 
     [Fact]
+    public void Given_Wrong_Options_Of_The_Crawl_And_Its_Pages_Each_Field_Says_So_At_Once()
+    {
+        // Arrange
+        var cut = RenderCrawl("&limit=20000&wait=soon&timeout=5");
+
+        // Act
+        cut.Submit();
+        var problems = cut.FindAll(".form-field-error").Select(error => error.TextContent.Trim());
+
+        // Assert
+        problems.Should().BeEquivalentTo(
+            "Enter a whole number.",
+            "The timeout must be between 1000 and 300000 milliseconds.",
+            "A crawl takes 1 to 10000 pages.");
+    }
+
+    [Fact]
     public async Task Given_A_Start_It_Asks_As_The_Signed_In_Person()
     {
         // Act
