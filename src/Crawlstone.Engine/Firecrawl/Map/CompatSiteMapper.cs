@@ -11,6 +11,8 @@ namespace Crawlstone.Engine.Firecrawl.Map;
 // Translates both ways; the map itself is the same one the native API runs
 internal sealed class CompatSiteMapper(ISiteMapper mapper, RequestLog log) : ICompatSiteMapper
 {
+    private const string NoOptions = "{}";
+
     public async Task<CompatMapResponse> MapAsync(
         HttpRequest request, Caller caller, CancellationToken cancellationToken)
     {
@@ -19,6 +21,9 @@ internal sealed class CompatSiteMapper(ISiteMapper mapper, RequestLog log) : ICo
         return await log.RecordAsync(RequestKind.Map, caller, async entry =>
         {
             var map = CompatMapMapper.Of(sent);
+
+            // The mapper describes it whole, but never sees one that is refused before
+            entry.Describe(map.Request.Url, NoOptions);
             var result = await CompatRefusals.Translated(
                 () => mapper.MapAsync(map.Request, caller, cancellationToken));
             string[] warnings = [.. map.Warnings, .. result.Warnings];
