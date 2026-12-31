@@ -88,6 +88,41 @@ public class SafeMarkdownTests : UnitTestBase
         html.Should().Contain("https://b.example/");
     }
 
+    [Theory]
+    [InlineData("| a |\n|---|\n| Wien<br>Wean |")]
+    [InlineData("Wien<br/>Wean")]
+    [InlineData("Wien<BR />Wean")]
+    public void Given_A_Line_Break_As_A_Tag_The_Line_Breaks(string markdown)
+    {
+        // Act
+        var html = SafeMarkdown.Render(markdown)!.Replace("\n", "");
+
+        // Assert
+        html.Should().Contain("Wien<br />Wean");
+    }
+
+    [Theory]
+    [InlineData("`<br>`")]
+    [InlineData("<br onclick=alert(1)>")]
+    public void Given_Code_Or_A_Tag_With_More_In_It_It_Stays_Text(string markdown)
+    {
+        // Act
+        var html = SafeMarkdown.Render(markdown);
+
+        // Assert
+        html.Should().Contain("&lt;br");
+    }
+
+    [Fact]
+    public void Given_Struck_Out_Text_It_Is_Struck_Out()
+    {
+        // Act
+        var html = SafeMarkdown.Render("~~alt~~ ~neu~");
+
+        // Assert
+        html.Should().Contain("<del>alt</del> ~neu~");
+    }
+
     [Fact]
     public void Given_A_Heading_It_Stands_Below_Those_Of_The_Page()
     {
@@ -114,6 +149,9 @@ public class SafeMarkdownTests : UnitTestBase
     [InlineData("[a]: b\n")]
     [InlineData("[a](")]
     [InlineData("&amp;")]
+    [InlineData("<br>")]
+    [InlineData("~~a")]
+    [InlineData("~~a~~")]
     public void Given_Hostile_Repetition_It_Ends_Soon(string piece)
     {
         // Arrange
