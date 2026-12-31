@@ -11,6 +11,9 @@ namespace Crawlstone.Engine.Infrastructure.Telemetry;
 /// </summary>
 public sealed class LogRedaction : BaseProcessor<LogRecord>
 {
+    // An aggregate can hold thousands, and the first ones tell what happened
+    private const int MostInner = 10;
+
     // Runs before the exporters' processors, which would add the messages as they are
     public override void OnEnd(LogRecord data)
     {
@@ -44,7 +47,7 @@ public sealed class LogRedaction : BaseProcessor<LogRecord>
         trace.Append(message is null ? "\n" : $": {message}\n");
         if (exception.StackTrace is { } frames) trace.Append(frames).Append('\n');
 
-        foreach (var inner in ErrorText.InnerOf(exception))
+        foreach (var inner in ErrorText.InnerOf(exception).Take(MostInner))
         {
             Write(inner, trace);
         }

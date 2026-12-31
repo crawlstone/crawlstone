@@ -55,18 +55,25 @@ public static class ErrorText
         bool IsWithin(string parent) => name == parent || name.StartsWith($"{parent}.", StringComparison.Ordinal);
     }
 
-    // Some repeat the message of the one inside, which may not be known
+    // Many repeat the messages of those inside, of which some may not be known
     private static string WithoutInner(Exception exception)
     {
-        var text = exception.Message;
+        // It lists them all behind its own words
+        if (exception is AggregateException { InnerExceptions: [var first, ..] })
+            return exception.Message.Split($" ({first.Message}")[0];
 
-        foreach (var inner in InnerOf(exception).Where(inner => inner.Message.Length > 0))
-        {
-            text = text.Replace(inner.Message, MaskedText.Mask, StringComparison.Ordinal);
-        }
+        // The longest first, since one can be a part of another
+        var unknown = AllInside(exception)
+            .Where(inner => inner is CrawlstoneException || !IsKnown(inner))
+            .Select(inner => inner.Message)
+            .Where(message => message.Length > 0)
+            .OrderByDescending(message => message.Length);
 
-        return text;
+        return unknown.Aggregate(exception.Message, (left, message) => left.Replace(message, MaskedText.Mask));
     }
+
+    private static IEnumerable<Exception> AllInside(Exception exception) =>
+        InnerOf(exception).SelectMany(inner => AllInside(inner).Prepend(inner));
 
     /// <summary>
     /// Those directly inside, all of them for an <see cref="AggregateException"/>.

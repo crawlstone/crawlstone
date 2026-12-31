@@ -182,7 +182,7 @@ protocol and `OTEL_EXPORTER_OTLP_HEADERS` with its key.
 
 - These are [environment variables](configuration.md#logs-and-telemetry) only. Restart Crawlstone after a change.
 - At the default log levels, what is sent names no page you scrape, no search words, no API key and no address of a
-  caller. Error messages are sent with addresses, ids and everything in quotes masked, as in
+  caller. Error messages are sent with addresses, long ids and everything in quotes masked, as in
   `Connection refused ([…])`. Where a message can be the words of a page or a provider, its type and stack trace are
   sent without it. The container's own log has every message in full.
 - When nothing arrives, the log says `Telemetry does not reach the collector`.

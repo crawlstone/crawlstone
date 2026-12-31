@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Net.Sockets;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Telemetry;
 using Microsoft.Playwright;
@@ -19,6 +20,8 @@ public class ErrorTextTests : UnitTestBase
     [InlineData("invalid input syntax for type integer: \"red shoes\"", "invalid input syntax for type integer: […]")]
     [InlineData("The text 'red shoes never ends", "The text […]")]
     [InlineData("The key crawlstone_aOKFicfycJ1khsYpE8dUS6dv expired", "The key […] expired")]
+    [InlineData("An item with the same key has already been added. Key: Anna Schmidt",
+        "An item with the same key has already been added. Key: […]")]
     [InlineData("Wrong value\nActual value was red shoes.", "Wrong value")]
     [InlineData("The certificate is invalid: PartialChain", "The certificate is invalid: PartialChain")]
     [InlineData("The timeout of 30 seconds is over", "The timeout of 30 seconds is over")]
@@ -75,15 +78,42 @@ public class ErrorTextTests : UnitTestBase
     }
 
     [Fact]
-    public void Given_An_Error_That_Repeats_The_One_Inside_The_Repeated_Words_Are_Masked()
+    public void Given_A_Known_Error_Inside_That_The_Message_Repeats_Its_Words_Stay()
     {
         // Arrange
-        var several = new AggregateException(new PlaywrightException("red shoes"));
+        var refused = new SocketException((int)SocketError.ConnectionRefused, "Connection refused");
+        var failed = new HttpRequestException("Connection refused (shop.example:443)", refused);
+
+        // Act
+        var text = ErrorText.Of(failed);
+
+        // Assert
+        text.Should().Be("Connection refused ([…])");
+    }
+
+    [Fact]
+    public void Given_Words_Of_A_Page_Inside_That_The_Message_Repeats_They_Are_Masked()
+    {
+        // Arrange
+        var inside = new AggregateException(new PlaywrightException("red"), new PlaywrightException("red shoes"));
+
+        // Act
+        var text = ErrorText.Of(new InvalidOperationException("The page said red shoes", inside));
+
+        // Assert
+        text.Should().Be("The page said […]");
+    }
+
+    [Fact]
+    public void Given_Several_Errors_The_Message_Names_None_Of_Them()
+    {
+        // Arrange
+        var several = new AggregateException(new PlaywrightException("red"), new PlaywrightException("red shoes"));
 
         // Act
         var text = ErrorText.Of(several);
 
         // Assert
-        text.Should().Be("One or more errors occurred. ([…])");
+        text.Should().Be("One or more errors occurred.");
     }
 }
