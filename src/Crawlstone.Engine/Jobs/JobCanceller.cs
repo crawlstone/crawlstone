@@ -17,7 +17,7 @@ public sealed class JobCanceller(JobReader reader, JobChanges changes, RunningPa
     /// </summary>
     public async Task<JobSummary> CancelAsync(Guid id, Caller caller, CancellationToken cancellationToken)
     {
-        await reader.GetAsync(id, caller, cancellationToken);
+        await reader.GetOwnAsync(id, caller, cancellationToken);
         await EndAsync(id, caller.Name, cancellationToken);
 
         // Only now: a fetch that stops earlier would find its page still open

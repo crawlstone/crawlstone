@@ -31,6 +31,8 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
     // Of the first instance alone; the other one has no gate
     public ScriptedGate Gate { get; } = new();
 
+    public ScriptedSharing Sharing { get; } = new();
+
     public FailingSettles Settles { get; } = new();
 
     public BrokenSaves Saves { get; } = new();
@@ -52,6 +54,7 @@ public sealed class JobsFixture(PostgresServer server) : FixtureBase(server)
         {
             Script(services);
             services.AddSingleton<IJobGate>(Gate);
+            services.AddSingleton<IJobSharing>(Sharing);
             services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddProcessor(Spans));
         });
 

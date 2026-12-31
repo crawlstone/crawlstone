@@ -57,7 +57,7 @@ public sealed class BatchAppender(
 
     private async Task EnsureBatchAsync(Guid id, Caller caller, CancellationToken cancellationToken)
     {
-        var job = await reader.GetAsync(id, caller, cancellationToken);
+        var job = await reader.GetOwnAsync(id, caller, cancellationToken);
         if (job.Kind is not JobKind.Batch)
             throw new CrawlstoneException(new CrawlstoneError(ErrorCode.NotFound, "There is no such job."));
     }

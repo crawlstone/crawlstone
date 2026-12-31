@@ -17,38 +17,66 @@ using Microsoft.Extensions.Options;
 namespace Crawlstone.Engine.Jobs;
 
 /// <summary>
-/// Reads jobs for a caller: an API key sees its own, a member of the dashboard all.
+/// Reads jobs for a caller: an API key sees its own and those shared with it, a member of the dashboard all.
 /// </summary>
 public sealed class JobReader(
-    IDocumentStore store, IBlobStore blobs, IOptionsMonitor<JobsOptions> options, TimeProvider time)
+    IDocumentStore store, IBlobStore blobs, IJobSharing sharing, IOptionsMonitor<JobsOptions> options,
+    TimeProvider time)
 {
     // Of results in one answer, before compression
     private const long MaxContentBytes = 10_000_000;
 
+    private const string Unknown = "There is no such job.";
+
     /// <summary>
-    /// The caller's job.
-    /// Another caller's job is <c>not_found</c> too, so nobody learns that it exists.
+    /// The caller's job, or one shared with it.
+    /// Any other is <c>not_found</c> too, so nobody learns that it exists.
     /// </summary>
     public async Task<JobSummary> GetAsync(Guid id, Caller caller, CancellationToken cancellationToken)
     {
         await using var session = store.QuerySession();
         var stored = await session.LoadAsync<Job>(id, cancellationToken);
-        var job = EnsureVisible(stored, caller);
+        var job = await EnsureVisibleAsync(stored, caller, cancellationToken);
+        var progress = await session.LoadAsync<JobProgress>(id, cancellationToken);
+
+        return SummaryOf(job, progress);
+    }
+
+    // The caller's job, to change it, which one that is only shared with the caller refuses
+    internal async Task<JobSummary> GetOwnAsync(Guid id, Caller caller, CancellationToken cancellationToken)
+    {
+        await using var session = store.QuerySession();
+        var stored = await session.LoadAsync<Job>(id, cancellationToken);
+        var job = await EnsureVisibleAsync(stored, caller, cancellationToken);
+        if (!IsOwn(job, caller)) throw Shared();
+
         var progress = await session.LoadAsync<JobProgress>(id, cancellationToken);
 
         return SummaryOf(job, progress);
     }
 
     /// <summary>
-    /// The caller's jobs, the newest first.
+    /// The caller's jobs and those shared with it, the newest first.
     /// </summary>
     public async Task<ItemPage<JobSummary>> ListAsync(
         JobFilter filter, Caller caller, CancellationToken cancellationToken)
     {
+        var shared = await ListSharedAsync(caller, cancellationToken);
+        return await ListAsync(filter, caller, shared, cancellationToken);
+    }
+
+    // Without those shared with the caller
+    internal Task<ItemPage<JobSummary>> ListOwnAsync(
+        JobFilter filter, Caller caller, CancellationToken cancellationToken) =>
+        ListAsync(filter, caller, [], cancellationToken);
+
+    private async Task<ItemPage<JobSummary>> ListAsync(
+        JobFilter filter, Caller caller, IReadOnlyCollection<Guid> shared, CancellationToken cancellationToken)
+    {
         var limit = ListRules.LimitOf(filter.Limit);
 
         await using var session = store.QuerySession();
-        var jobs = await Filtered(session.Query<Job>(), filter, caller)
+        var jobs = await Filtered(session.Query<Job>(), filter, caller, shared)
             .OrderByDescending(job => job.Id)
             .Take(limit + 1)
             .ToListAsync(cancellationToken);
@@ -69,7 +97,8 @@ public sealed class JobReader(
     }
 
     /// <summary>
-    /// The pages of the caller's job in order of discovery, or the completed ones in the order they were completed.
+    /// The pages of a job the caller can read, in order of discovery, or the completed ones in the order they were
+    /// completed.
     /// Fails with <c>not_found</c> once the pages have expired, since an empty list would say that there were none.
     /// </summary>
     public async Task<ItemPage<JobPageResult>> ListPagesAsync(
@@ -79,7 +108,7 @@ public sealed class JobReader(
 
         await using var session = store.QuerySession();
         var stored = await session.LoadAsync<Job>(id, cancellationToken);
-        var job = EnsureVisible(stored, caller);
+        var job = await EnsureVisibleAsync(stored, caller, cancellationToken);
         EnsureNotExpired(job);
 
         var pages = await Listed(session.Query<JobPage>(), id, filter)
@@ -121,20 +150,35 @@ public sealed class JobReader(
         if (job.ExpiresAt <= time.GetUtcNow()) throw Expired();
     }
 
-    private static Job EnsureVisible(Job? job, Caller caller) =>
-        job is null || !IsVisible(job, caller)
-            ? throw NotFound("There is no such job.")
-            : job;
+    private async Task<Job> EnsureVisibleAsync(Job? job, Caller caller, CancellationToken cancellationToken)
+    {
+        if (job is null) throw NotFound(Unknown);
+        if (IsOwn(job, caller)) return job;
 
-    private static bool IsVisible(Job job, Caller caller) =>
+        var shared = await ListSharedAsync(caller, cancellationToken);
+
+        return job.KeyId is { } key && shared.Contains(key)
+            ? job
+            : throw NotFound(Unknown);
+    }
+
+    private static bool IsOwn(Job job, Caller caller) =>
         caller.Kind is CallerKind.User || (caller.KeyId is { } key && job.KeyId == key);
 
-    private static IQueryable<Job> Filtered(IQueryable<Job> jobs, JobFilter filter, Caller caller)
+    // Who ends the jobs of one key asks as a job, and must not get another key's
+    private async Task<IReadOnlyCollection<Guid>> ListSharedAsync(
+        Caller caller, CancellationToken cancellationToken) =>
+        caller is { Kind: CallerKind.ApiKey, KeyId: { } key }
+            ? await sharing.ListKeysAsync(key, cancellationToken)
+            : [];
+
+    private static IQueryable<Job> Filtered(
+        IQueryable<Job> jobs, JobFilter filter, Caller caller, IReadOnlyCollection<Guid> shared)
     {
         if (caller.Kind is not CallerKind.User)
         {
-            var key = caller.KeyId ?? Guid.Empty;
-            jobs = jobs.Where(job => job.KeyId == key);
+            Guid[] keys = [caller.KeyId ?? Guid.Empty, .. shared];
+            jobs = jobs.Where(job => job.KeyId!.Value.IsOneOf(keys));
         }
 
         if (filter.Kind is { } kind) jobs = jobs.Where(job => job.Kind == kind);
@@ -230,6 +274,9 @@ public sealed class JobReader(
             Error: job.Error,
             Warnings: JobWarnings.Of(job.Warnings ?? [], withoutActions));
     }
+
+    private static CrawlstoneException Shared() =>
+        new(new CrawlstoneError(ErrorCode.Forbidden, "Only the key that started this job can change it."));
 
     private static CrawlstoneException Expired() => NotFound("The pages of this job have expired.");
 

@@ -11,7 +11,7 @@ using Wolverine.Http;
 namespace Crawlstone.Engine.Jobs.Endpoints;
 
 /// <summary>
-/// The jobs of the calling key, the newest first.
+/// The jobs the calling key can read, the newest first.
 /// </summary>
 public static class GetJobsEndpoint
 {

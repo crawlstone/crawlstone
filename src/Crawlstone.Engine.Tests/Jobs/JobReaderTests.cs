@@ -25,7 +25,7 @@ public class JobReaderTests(JobsFixture fixture) : JobsTestBase(fixture)
             AutoAdvanceAmount = TimeSpan.FromHours(new JobsOptions().RetentionHours)
         };
 
-        var reader = new JobReader(Service<IDocumentStore>(), Service<IBlobStore>(), Service<IOptionsMonitor<JobsOptions>>(), clock);
+        var reader = new JobReader(Service<IDocumentStore>(), Service<IBlobStore>(), Service<IJobSharing>(), Service<IOptionsMonitor<JobsOptions>>(), clock);
 
         // Act
         Func<Task> list = () => reader.ListPagesAsync(id, new JobPageFilter(), Member, Ct);

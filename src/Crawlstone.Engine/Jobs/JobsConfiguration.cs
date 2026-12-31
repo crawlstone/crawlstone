@@ -17,6 +17,7 @@ using Crawlstone.Engine.Settings;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Schema;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Wolverine;
 
 namespace Crawlstone.Engine.Jobs;
@@ -43,6 +44,7 @@ public static class JobsConfiguration
         services.AddSingleton<HostPace>();
         services.AddSingleton<JobSweep>();
         services.AddSingleton<JobReader>();
+        services.TryAddSingleton<IJobSharing, NoJobSharing>();
         services.AddSingleton<OpenJobs>();
         services.AddSingleton<PageSlots>();
         services.AddSingleton<SlowShare>();

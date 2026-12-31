@@ -77,7 +77,7 @@ internal sealed class CompatActivityReader(IRequestLogReader log, JobReader jobs
         var after = start.InJobs is { } last
             ? ListRules.CursorOf(last)
             : null;
-        var page = await jobs.ListAsync(new JobFilter(kind, null, after, count), caller, cancellationToken);
+        var page = await jobs.ListOwnAsync(new JobFilter(kind, null, after, count), caller, cancellationToken);
 
         var from = time.GetUtcNow() - Window;
         var recent = page.Items
