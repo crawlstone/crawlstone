@@ -19,9 +19,13 @@ public sealed class IdleSpans : BaseProcessor<System.Diagnostics.Activity>
     // Work that came from elsewhere has the id of a parent, though none in this process
     private static bool IsIdle(System.Diagnostics.Activity span)
     {
+        if (!IsQuery(span)) return false;
+
         var root = span;
         while (root.Parent is { } parent) root = parent;
 
-        return root.ParentId is null && DatabaseSources.Contains(root.Source.Name);
+        return root.ParentId is null && IsQuery(root);
     }
+
+    private static bool IsQuery(System.Diagnostics.Activity span) => DatabaseSources.Contains(span.Source.Name);
 }

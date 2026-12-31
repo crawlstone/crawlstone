@@ -11,6 +11,7 @@ using Crawlstone.Engine.Tests.Infrastructure.Telemetry.Support;
 using Crawlstone.Engine.Tests.Testing.Assertions;
 using Crawlstone.Engine.Tests.Testing.Site;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using OpenTelemetry.Metrics;
 
 namespace Crawlstone.Engine.Tests.Infrastructure.Telemetry;
@@ -41,6 +42,22 @@ public class ExportedTelemetryTests(TelemetryFixture fixture) : TestBase(fixture
             .Select(span => span.DisplayName);
 
         names.Should().Contain(["scrape", "fetch.http", "extract.content"]);
+    }
+
+    [Fact]
+    public async Task Given_A_Query_That_Nothing_Asked_For_No_Exporter_Takes_It()
+    {
+        // Arrange
+        var database = Host.Services.GetRequiredService<NpgsqlDataSource>();
+        await using var query = database.CreateCommand("select 'idle-4c1f'");
+
+        // Act
+        await query.ExecuteNonQueryAsync(Ct);
+
+        // Assert
+        var spans = fixture.Spans.All.Where(span => SpanText.Of(span).Contains("idle-4c1f")).ToList();
+        spans.Should().ContainSingle();
+        spans.Should().OnlyContain(span => !span.Recorded);
     }
 
     [Fact]
