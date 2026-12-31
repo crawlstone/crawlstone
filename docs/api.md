@@ -53,7 +53,7 @@ The native API also takes the key as `X-Api-Key`.
 
 `/openapi/v1.json` describes every field of the native API for tools and code generators. It needs a key too.
 
-An unknown field is refused, so a typo doesn't pass unnoticed.
+The native API refuses an unknown field, so a typo doesn't pass unnoticed. `/v2` ignores it.
 
 ## Errors
 
