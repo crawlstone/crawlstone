@@ -45,5 +45,7 @@ Other headers do go out.
 | `timeoutMs` | `60000` | Time for the search and all its scrapes, up to 300,000 |
 | `scrape` | | Scrapes every hit |
 
+If SearXNG finds nothing while only a few of its engines don't answer, the result is empty and has a warning.
+
 If every provider fails, the answer is 503 with `search_unavailable`. That mostly means that the search engines block
 your server's address, see [Troubleshooting](../operations.md#troubleshooting).

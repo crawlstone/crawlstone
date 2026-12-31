@@ -38,7 +38,10 @@ internal sealed class ProviderSite : IAsyncDisposable
 
     private OptionsMonitorStub<SerperOptions> SerperOptions { get; }
 
-    public SearXngProvider SearXng => new(Clients, SearXngOptions, new FakeTimeProvider(Now));
+    public FakeTimeProvider Clock { get; } = new(Now);
+
+    // One, since it remembers which engines answer
+    public SearXngProvider SearXng => field ??= new(Clients, SearXngOptions, Clock);
 
     public BraveProvider Brave => new(Clients, BraveOptions, Endpoints);
 

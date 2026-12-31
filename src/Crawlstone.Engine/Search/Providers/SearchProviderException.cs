@@ -14,5 +14,8 @@ internal sealed class SearchProviderException(SearchFailureReason reason, string
     // The provider did not take the query as it was sent, with a 400
     public bool IsRefusedQuery { get; init; }
 
+    // It was well enough to be believed that there is nothing, though another provider may know better
+    public bool FoundNothing { get; init; }
+
     public RetryConditionHeaderValue? RetryAfter { get; init; }
 }

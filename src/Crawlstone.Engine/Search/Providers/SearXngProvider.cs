@@ -12,6 +12,8 @@ internal sealed class SearXngProvider(
 {
     public const string ClientName = "Crawlstone.Search.SearXng";
 
+    private readonly SearXngEngines _engines = new(time);
+
     public SearchProviderKind Kind => SearchProviderKind.SearXng;
 
     public bool IsConfigured => options.CurrentValue.BaseUrl.Length > 0;
@@ -36,14 +38,20 @@ internal sealed class SearXngProvider(
         var results = answer.Results
             ?? throw new SearchProviderException(SearchFailureReason.BadResponse, "answered without results");
 
-        var hits = results
+        var found = results
             .OfType<SearXngResult>()
+            .ToList();
+
+        var kind = new SearXngEnginesKind(query.Source, range.Preset, LanguageOf(query));
+        _engines.Note(kind, found);
+        var hits = found
             .Select(result => HitOf(result, query.Source))
             .ToList();
 
         return new(hits)
         {
             HasFailedEngines = answer.UnresponsiveEngines is { Count: > 0 },
+            DoMostEnginesAnswer = _engines.DoMostAnswer(kind, answer.FailedEngines),
             CountryProblem = CountryProblemOf(query),
             Warnings = range.Warning is { } warning ? [warning] : []
         };

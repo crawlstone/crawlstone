@@ -85,6 +85,38 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
     }
 
     [Fact]
+    public async Task Given_No_Hit_While_Most_Engines_Answer_Nothing_Was_Found_And_A_Warning_Says_Why()
+    {
+        // Arrange
+        FindsNothingWhileMostEnginesAnswer();
+        _searches.Brave.Fails(SearchFailureReason.Unavailable);
+        _searches.Serper.Fails(SearchFailureReason.Unavailable);
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Provider.Should().Be(SearchProviderKind.SearXng);
+        outcome.Hits.Should().BeEmpty();
+        outcome.Failures.Should().BeEmpty();
+        outcome.Warnings[0].Should().Contain("some engines it asked did not answer");
+    }
+
+    [Fact]
+    public async Task Given_No_Hit_While_Most_Engines_Answer_The_Next_Provider_Is_Asked_Too()
+    {
+        // Arrange
+        FindsNothingWhileMostEnginesAnswer();
+        _searches.Brave.Finds("https://a.test/");
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct);
+
+        // Assert
+        outcome.Provider.Should().Be(SearchProviderKind.Brave);
+    }
+
+    [Fact]
     public async Task Given_No_Hit_And_Failed_Engines_The_Next_Provider_Is_Asked()
     {
         // Arrange
@@ -542,5 +574,16 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
 
         // Assert
         await search.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    private void FindsNothingWhileMostEnginesAnswer()
+    {
+        var nothing = new ProviderResult([])
+        {
+            HasFailedEngines = true,
+            DoMostEnginesAnswer = true
+        };
+
+        _searches.SearXng.Answer = (_, _) => Task.FromResult(nothing);
     }
 }

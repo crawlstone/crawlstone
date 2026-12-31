@@ -19,6 +19,14 @@ public static class ProviderAnswers
             unresponsive_engines = failedEngines.Select(engine => new[] { engine, "CAPTCHA" })
         });
 
+    // A hit found by each of the engines, and those that failed beside them
+    public static RequestDelegate SearXngFoundBy(string[] engines, params string[] failedEngines) =>
+        Json(new
+        {
+            results = new[] { new { url = "https://a.example/", title = "Titel", engine = engines[0], engines } },
+            unresponsive_engines = failedEngines.Select(engine => new[] { engine, "CAPTCHA" })
+        });
+
     public static RequestDelegate BraveWeb(params string[] urls) =>
         Json(new
         {
