@@ -72,6 +72,7 @@ a key from the environment protects. Stored values load as the host starts, sinc
 | Alba 8, Marten 9, Wolverine 6 | The brief names these majors. Docs online may describe newer ones. |
 | Settings have short names in the environment, `OIDC_CLIENT_ID` for `Oidc:ClientId` | A rule turns one into the other, so no list of names has to be kept. |
 | The dashboard edits every setting that takes effect while Crawlstone runs | Tuning a running server needs no restart. The type of the property makes the field, so one more setting costs a label and a sentence. |
+| Telemetry is set in the environment alone | OpenTelemetry reads its settings once, at the start. |
 | Lists stay in the configuration | Those of hosts and addresses guard the private network. The configuration also merges lists by index, so a shorter stored one would keep the end of the configured one. |
 | The webhook secret is an editable section of its own | A rotation goes with the revision its section had, and no other setting may change that. |
 | The image ships ungoogled-chromium | Google's terms forbid to pass Chrome for Testing on. Chromium's own builds lack the security fixes of the stable versions. |
