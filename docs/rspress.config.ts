@@ -12,6 +12,7 @@ const pathOf = (v: string) => (v === versions[0] ? "/" : `/${v}/`);
 export default defineConfig({
   root: ".",
   base: version ? pathOf(version) : "/",
+  siteOrigin: "https://docs.crawlstone.com",
   title: "Crawlstone",
   description: "Turn web pages into content a language model can read, on your own server.",
   icon: "/favicon.ico",
@@ -26,7 +27,7 @@ export default defineConfig({
     nav: [
       { text: "Install", link: "/self-hosting", activeMatch: "/(self-hosting|install/)" },
       { text: "Dashboard", link: "/dashboard/" },
-      { text: "API", link: "/api", activeMatch: "/(api$|api/|migrate-from-firecrawl)" },
+      { text: "API", link: "/api", activeMatch: "/(api$|api/|connect/|migrate-from-firecrawl)" },
       // Full addresses, or Rspress puts the base of this version before them
       ...(version
         ? [{ text: version, items: versions.map((v) => ({ text: v, link: `https://docs.crawlstone.com${pathOf(v)}` })) }]
@@ -80,6 +81,15 @@ export default defineConfig({
             { text: "Crawl, batch and map", link: "/api/crawl" },
             { text: "Webhooks", link: "/api/webhooks" },
             { text: "Switch from Firecrawl", link: "/migrate-from-firecrawl" },
+          ],
+        },
+        {
+          text: "Connect",
+          collapsed: true,
+          items: [
+            { text: "n8n", link: "/connect/n8n" },
+            { text: "Open WebUI", link: "/connect/open-webui" },
+            { text: "Hermes Agent", link: "/connect/hermes" },
           ],
         },
         {
