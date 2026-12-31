@@ -12,6 +12,7 @@ const pathOf = (v: string) => (v === versions[0] ? "/" : `/${v}/`);
 export default defineConfig({
   root: ".",
   base: version ? pathOf(version) : "/",
+  siteOrigin: "https://docs.crawlstone.com",
   title: "Crawlstone",
   description: "Turn web pages into content a language model can read, on your own server.",
   icon: "/favicon.ico",
