@@ -7,6 +7,7 @@ using Crawlstone.Engine.Jobs.ValueObjects;
 using Crawlstone.Engine.Scrape.Requests;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Tests.Jobs.Support;
+using Crawlstone.Engine.Tests.Testing.Assertions;
 
 namespace Crawlstone.Engine.Tests.Jobs.Runs;
 
@@ -120,6 +121,49 @@ public class HostRefusalTests(JobsFixture fixture) : JobsTestBase(fixture)
         ended.Status.Should().Be(JobStatus.Cancelled);
         ended.Completed.Should().Be(1);
         site.Visits.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Refused_Batch_With_A_Page_Under_Way_It_Takes_No_More_Addresses()
+    {
+        // Arrange
+        var held = new HeldPages(1);
+        var site = NewSite();
+        var answer = AnswerUntil(site.Url("/2"));
+        site.Answer = (request, ct) =>
+            request.Url.AbsolutePath is "/1"
+                ? held.AnswerAsync(request, ct)
+                : answer(request, ct);
+
+        var appender = Service<BatchAppender>();
+        var id = await StartAsync(Batch(site.Urls(2)));
+        await WaitForAsync(id, job => job.Failed == 1);
+
+        // Act
+        Func<Task> append = () => appender.AppendAsync(id, [site.Url("/3")], ignoreInvalidUrls: false, Member, Ct);
+
+        // Assert
+        await append.Assert.FailsWithAsync(ErrorCode.InvalidRequest);
+        held.Open();
+        await WaitForEndAsync(id);
+        site.Visits.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public async Task Given_A_Refusal_That_Looks_Like_A_Timeout_Its_Page_Fails_All_The_Same()
+    {
+        // Arrange
+        var site = NewSite();
+        site.Answer = (_, _) => throw new JobRefusedException(new CrawlstoneError(ErrorCode.Timeout, "Too late."), By);
+
+        // Act
+        var id = await StartAsync(Batch(site.Url("/a")));
+        var job = await WaitForEndAsync(id);
+
+        // Assert
+        job.Status.Should().Be(JobStatus.Cancelled);
+        job.Failed.Should().Be(1);
+        site.Visits.Should().ContainSingle();
     }
 
     [Fact]

@@ -67,7 +67,8 @@ public sealed class BatchAppender(
     {
         await using var session = changes.Open(caller.Name);
         var change = await changes.LockAsync(session, id, cancellationToken);
-        if (change is null) throw JobRefusals.Of("id", "This batch has ended. Start another one.");
+        if (change is not { Progress.RefusedBy: null })
+            throw JobRefusals.Of("id", "This batch has ended. Start another one.");
 
         var job = await session.LoadAsync<Job>(id, cancellationToken);
         var known = await new KnownPages(session, id).FindAsync(pages, cancellationToken);

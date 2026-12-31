@@ -68,5 +68,5 @@ public sealed record PageOutcome(ScrapeResult? Result, CrawlstoneError? Error, T
     /// Whether the error may be gone later, so that the page is tried again within the job.
     /// </summary>
     public bool IsWorthAnotherTry =>
-        !IsLast && Error?.Code is (ErrorCode.ConnectionFailed or ErrorCode.Timeout);
+        !IsLast && EndsJobBy is null && Error?.Code is (ErrorCode.ConnectionFailed or ErrorCode.Timeout);
 }
