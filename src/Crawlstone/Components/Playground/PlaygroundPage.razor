@@ -5,6 +5,7 @@
 @using Crawlstone.Dashboard.Playground.Runs
 @using Crawlstone.Engine.Extraction
 @using Crawlstone.Engine.Infrastructure.Security.Authentication
+@using Crawlstone.Engine.Proxies
 
 <PageHeader Title="Playground" Hidden="true" />
 
@@ -27,6 +28,9 @@
     private IPageExtractors Extractors { get; set; } = null!;
 
     [Inject]
+    private IProxyPresence Proxies { get; set; } = null!;
+
+    [Inject]
     private NavigationManager Navigation { get; set; } = null!;
 
     [CascadingParameter]
@@ -37,9 +41,11 @@
         var state = await Authentication;
         var caller = state.User.Caller;
         var extractor = await Extractors.GetAsync(caller, CancellationToken.None);
+        var hasProxies = await Proxies.HasProxiesAsync(CancellationToken.None);
 
         _host = new PlaygroundHost(new Uri(Navigation.BaseUri))
         {
+            HasProxies = hasProxies,
             HasModel = extractor.IsConfigured,
             ModelSettings = ModelSettings
         };

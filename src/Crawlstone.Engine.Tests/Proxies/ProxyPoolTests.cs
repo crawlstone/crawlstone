@@ -23,6 +23,24 @@ public class ProxyPoolTests(ProxiesFixture fixture) : ProxiesTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_No_Proxy_There_Is_None_And_A_Resting_One_Still_Counts()
+    {
+        // Arrange
+        var before = await Pool.HasProxiesAsync(Ct);
+        var id = await AddAsync(Proxy.Details);
+
+        // Act
+        await ReportAsync(Pool, id, ProxyOutcome.WrongPassword);
+        var picked = await PickAsync();
+        var after = await Pool.HasProxiesAsync(Ct);
+
+        // Assert
+        before.Should().BeFalse();
+        picked.Should().BeNull();
+        after.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task Given_A_Site_Fetched_Through_A_Proxy_The_Next_Page_Takes_It_Again()
     {
         // Arrange

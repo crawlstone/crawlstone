@@ -1,6 +1,7 @@
 using Crawlstone.Components.Playground;
 using Crawlstone.Engine.Extraction;
 using Crawlstone.Engine.Jobs;
+using Crawlstone.Engine.Proxies;
 using Crawlstone.Engine.Scrape;
 using Crawlstone.Engine.Scrape.Results;
 using Crawlstone.Engine.Search;
@@ -24,6 +25,8 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
 
     protected StubCrawlStarter Crawls { get; } = new();
 
+    protected StubProxyPresence Proxies { get; } = new();
+
     internal StubExtractor Extractor { get; } = new();
 
     protected FakeTimeProvider Clock { get; } = new(new DateTimeOffset(2026, 11, 2, 12, 0, 0, TimeSpan.Zero));
@@ -42,6 +45,7 @@ public abstract class PlaygroundPageTestBase : ComponentTestBase
         Services.AddSingleton<ISearcher>(Searcher);
         Services.AddSingleton<ICrawlStarter>(Crawls);
         Services.AddSingleton<IPageExtractors>(new StubExtractors(Extractor));
+        Services.AddSingleton<IProxyPresence>(Proxies);
         Services.AddSingleton<TimeProvider>(Clock);
         Services.AddSingleton<ToastService>();
         Services.AddPlayground();

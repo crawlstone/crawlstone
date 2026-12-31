@@ -28,6 +28,7 @@ public static class ProxiesConfiguration
         services.AddEditableSection<ProxiesOptions>(ProxiesSection.Editable);
 
         services.AddSingleton<ProxyPool>();
+        services.AddSingleton<IProxyPresence>(provider => provider.GetRequiredService<ProxyPool>());
         services.AddSingleton<ProxyChecks>();
         services.AddSingleton<ProxyStorage>();
         services.AddSingleton<ProxySecrets>();

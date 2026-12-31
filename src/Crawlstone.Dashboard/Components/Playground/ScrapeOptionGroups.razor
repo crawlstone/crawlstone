@@ -38,14 +38,17 @@
         }
     </div>
     <OptionGroup Title="Request" Icon="IconName.Send">
-        <FormField Label="Use a proxy">
-            <Select TValue="ProxyUse" Items="Enum.GetValues<ProxyUse>()" ItemText="PlaygroundWords.Of"
-                    Value="Draft.Proxy" ValueChanged="value => SetAsync(() => Draft.Proxy = value)" />
-        </FormField>
-        <FormField Label="Country" Description="Two letters, such as at." Error="@ErrorOf("request.country")">
-            <Input Value="@Draft.Country" ValueChanged="text => SetAsync(() => Draft.Country = text!)"
-                   maxlength="2" />
-        </FormField>
+        @if (_showsProxy)
+        {
+            <FormField Label="Use a proxy">
+                <Select TValue="ProxyUse" Items="Enum.GetValues<ProxyUse>()" ItemText="PlaygroundWords.Of"
+                        Value="Draft.Proxy" ValueChanged="value => SetAsync(() => Draft.Proxy = value)" />
+            </FormField>
+            <FormField Label="Country" Description="Two letters, such as at." Error="@ErrorOf("request.country")">
+                <Input Value="@Draft.Country" ValueChanged="text => SetAsync(() => Draft.Country = text!)"
+                       maxlength="2" />
+            </FormField>
+        }
         <FormField Label="Languages" Description="Such as de-AT, en." Error="@ErrorOf("request.languages")">
             <Input Value="@Draft.Languages" ValueChanged="text => SetAsync(() => Draft.Languages = text!)"
                    maxlength="200" />
@@ -100,6 +103,12 @@
 
     [CascadingParameter]
     private PlaygroundHost Host { get; set; } = null!;
+
+    private bool _showsProxy;
+
+    // A link can bring a value, which has to be seen to be taken away; the fields then stay while it is edited
+    protected override void OnParametersSet() =>
+        _showsProxy = _showsProxy || Host.HasProxies || Draft.Proxy != default || Draft.Country.Length > 0;
 
     private string? ErrorOf(string field) => Errors.GetValueOrDefault(field);
 
