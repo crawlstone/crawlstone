@@ -9,7 +9,7 @@ public class ExportedLogTests(TelemetryFixture fixture) : TestBase(fixture), ICl
     private const string Secret = "secret-91d2e4";
 
     [Fact]
-    public void Given_A_Failure_Its_Types_And_Its_Stack_Are_Exported_Without_Their_Messages()
+    public void Given_A_Failure_It_Is_Exported_With_What_Is_Private_Masked()
     {
         // Arrange
         const string category = "Crawlstone.Failing";
@@ -20,8 +20,9 @@ public class ExportedLogTests(TelemetryFixture fixture) : TestBase(fixture), ICl
 
         // Assert
         var exported = fixture.Logs.Of(category);
-        exported.Should().Contain(typeof(InvalidOperationException).FullName);
-        exported.Should().Contain(typeof(TimeoutException).FullName);
+        exported.Should().Contain("exception.message=The work failed for […]");
+        exported.Should().Contain("System.InvalidOperationException: The work failed for […]");
+        exported.Should().Contain("System.TimeoutException: No answer from […]");
         exported.Should().Contain(nameof(Fail));
         exported.Should().NotContain(Secret);
     }
@@ -48,7 +49,8 @@ public class ExportedLogTests(TelemetryFixture fixture) : TestBase(fixture), ICl
     {
         try
         {
-            throw new InvalidOperationException($"outside {Secret}", new TimeoutException($"inside {Secret}"));
+            throw new InvalidOperationException(
+                $"The work failed for {Secret}", new TimeoutException($"No answer from {Secret}"));
         }
         catch (InvalidOperationException exception)
         {
