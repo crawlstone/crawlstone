@@ -181,8 +181,8 @@ Prometheus and Loki. A service that takes OTLP itself, such as Grafana Cloud, ne
 protocol and `OTEL_EXPORTER_OTLP_HEADERS` with its key.
 
 - These are [environment variables](configuration.md#logs-and-telemetry) only. Restart Crawlstone after a change.
-- What is sent names no page you scrape, no search words, no API key and no address of a caller. Of an exception it has
-  the type and the stack trace, and the container's own log has the message too.
+- At the default log levels, what is sent names no page you scrape, no search words, no API key and no address of a
+  caller. Of an exception it has the type and the stack trace, and the container's own log has the message too.
 - When nothing arrives, the log says `Telemetry does not reach the collector`.
 
 ## Troubleshooting
