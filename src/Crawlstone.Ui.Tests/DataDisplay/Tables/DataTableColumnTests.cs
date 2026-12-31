@@ -49,7 +49,7 @@ public class DataTableColumnTests : DataDisplayTestBase
 
         // Assert
         cut.Find("thead th").GetAttribute("data-align").Should().Be(expected);
-        cut.FindAll("tbody td").Should().AllSatisfy(cell => cell.GetAttribute("data-align").Should().Be(expected));
+        cut.FindAll(".data-table-body td").Should().AllSatisfy(cell => cell.GetAttribute("data-align").Should().Be(expected));
     }
 
     [Fact]
@@ -102,8 +102,8 @@ public class DataTableColumnTests : DataDisplayTestBase
             .Add(host => host.CellClass, "mono"));
 
         // Assert
-        cut.FindAll("tbody td").Should().HaveCount(DataDisplay.Jobs.Count);
-        cut.FindAll("tbody td").Should().AllSatisfy(cell => cell.ClassList.Should().Equal("data-table-cell", "mono"));
+        cut.FindAll(".data-table-body td").Should().HaveCount(DataDisplay.Jobs.Count);
+        cut.FindAll(".data-table-body td").Should().AllSatisfy(cell => cell.ClassList.Should().Equal("data-table-cell", "mono"));
         cut.Find("thead th").ClassList.Should().Equal("data-table-head");
     }
 

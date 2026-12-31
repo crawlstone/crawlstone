@@ -92,7 +92,7 @@ public class ProxiesPageTests : ProxyPageTestBase
 
         // Assert
         cut.WaitForAssertion(
-            () => cut.FindAll("tbody .status-dot").Select(dot => dot.TextContent.Trim())
+            () => cut.FindAll(".data-table-body .status-dot").Select(dot => dot.TextContent.Trim())
                 .Should().Equal("Not tested yet", "Available", "Resting", "Disabled"),
             Timeouts.Render);
 
@@ -294,7 +294,7 @@ public class ProxiesPageTests : ProxyPageTestBase
         Proxies.States.Add(Proxy(2));
         var cut = Render<ProxiesPage>();
         cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
-        await cut.Find("tbody button[aria-label='Actions for Proxy 2']").ClickAsync();
+        await cut.Find(".data-table-body button[aria-label='Actions for Proxy 2']").ClickAsync();
         var open = cut.FindComponent<DropdownMenu>();
 
         Proxies.States.Add(Proxy(1));
@@ -319,7 +319,7 @@ public class ProxiesPageTests : ProxyPageTestBase
         Proxies.States.Add(Proxy(1));
         var cut = Render<ProxiesPage>();
         cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().ContainSingle(), Timeouts.Render);
-        await cut.Find("tbody button[aria-label^='Actions']").ClickAsync();
+        await cut.Find(".data-table-body button[aria-label^='Actions']").ClickAsync();
         var open = cut.FindComponent<DropdownMenu>().Instance;
 
         // Act
@@ -491,9 +491,9 @@ public class ProxiesPageTests : ProxyPageTestBase
         IRenderedComponent<ProxiesPage> cut, string action, string proxy = "Proxy 1")
     {
         cut.WaitForAssertion(() => cut.FindAll(".proxy-open").Should().NotBeEmpty(), Timeouts.Render);
-        await cut.Find($"tbody button[aria-label='Actions for {proxy}']").ClickAsync();
+        await cut.Find($".data-table-body button[aria-label='Actions for {proxy}']").ClickAsync();
 
-        var row = cut.Find($"tbody tr:has(button[aria-label='Actions for {proxy}'])");
+        var row = cut.Find($".data-table-body tr:has(button[aria-label='Actions for {proxy}'])");
         var item = row.QuerySelectorAll("[role=menuitem]").Single(found => found.TextContent.Trim() == action);
         await item.ClickAsync();
     }

@@ -90,6 +90,10 @@
     text-align: end;
 }
 
+.data-table-awaited:has(+ .data-table-body .data-table-row) {
+    display: none;
+}
+
 .data-table-message {
     padding: var(--space-6);
 }

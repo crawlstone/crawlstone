@@ -48,6 +48,19 @@ public class DataTableTests : DataDisplayTestBase
         cut.Rows().Select(row => row.GetAttribute("aria-rowindex")).Should().Equal("2", "3", "4");
     }
 
+    // Until the browser has said how many rows fit, which no test of the markup sees
+    [Fact]
+    public void Given_Rows_To_Come_Skeletons_Stand_In_For_Them_And_None_While_It_Is_Empty()
+    {
+        // Act
+        var cut = RenderJobs(DataDisplay.Jobs);
+        var empty = RenderJobs([]);
+
+        // Assert
+        cut.FindAll(".data-table-awaited[aria-hidden=true] + .data-table-body").Should().ContainSingle();
+        empty.FindAll(".data-table-awaited").Should().BeEmpty();
+    }
+
     [Fact]
     public void Given_Ten_Thousand_Items_It_Renders_A_Window_Of_Them_From_The_First()
     {
