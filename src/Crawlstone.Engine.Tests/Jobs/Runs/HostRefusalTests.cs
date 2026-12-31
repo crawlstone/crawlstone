@@ -75,7 +75,7 @@ public class HostRefusalTests(JobsFixture fixture) : JobsTestBase(fixture)
     [Theory]
     [InlineData(4, 1)]
     [InlineData(2, 0)]
-    public async Task Given_A_Refused_Job_Its_Page_Fails_And_It_Is_Cancelled_At_Once(int count, int cancelled)
+    public async Task Given_A_Refused_Job_Its_Page_Fails_And_It_Is_Cancelled(int count, int cancelled)
     {
         // Arrange
         var site = NewSite();
@@ -98,6 +98,31 @@ public class HostRefusalTests(JobsFixture fixture) : JobsTestBase(fixture)
     }
 
     [Fact]
+    public async Task Given_A_Refused_Job_The_Page_Under_Way_Is_Kept_And_No_Other_Starts()
+    {
+        // Arrange
+        var held = new HeldPages(1);
+        var site = NewSite();
+        var answer = AnswerUntil(site.Url("/2"));
+        site.Answer = (request, ct) =>
+            request.Url.AbsolutePath is "/1"
+                ? held.AnswerAsync(request, ct)
+                : answer(request, ct);
+
+        // Act
+        var id = await StartAsync(Batch(site.Urls(5)) with { Concurrency = 2 });
+        var refused = await WaitForAsync(id, job => job.Failed == 1);
+        held.Open();
+        var ended = await WaitForEndAsync(id);
+
+        // Assert
+        refused.Status.Should().Be(JobStatus.Running);
+        ended.Status.Should().Be(JobStatus.Cancelled);
+        ended.Completed.Should().Be(1);
+        site.Visits.Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task Given_A_Refused_Job_Its_Webhook_Still_Hears_Of_Its_Pages()
     {
         // Arrange
@@ -111,7 +136,7 @@ public class HostRefusalTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Assert
         receiver.Types.Should().Equal("job.started", "job.page", "job.page");
-        receiver.Received[^1].Body.Should().Contain("payment_required");
+        receiver.Received.Should().ContainSingle(received => received.Body.Contains("payment_required"));
     }
 
     [Fact]

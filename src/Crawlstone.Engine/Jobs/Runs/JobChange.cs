@@ -132,9 +132,16 @@ public sealed class JobChange(
 
     /// <summary>
     /// Sends pages on their way while the window has room, and ends the job once none is left.
+    /// One that was refused sends none, and is cancelled instead.
     /// </summary>
     public async Task AdvanceAsync(int? concurrency, CancellationToken cancellationToken)
     {
+        if (Progress.RefusedBy is { } by)
+        {
+            if (Progress.Dispatched == 0) CancelRefused(by);
+            return;
+        }
+
         var room = options.WindowOf(concurrency) - Progress.Dispatched;
         var next = room > 0 && Progress.Pending > 0
             ? await FindPendingAsync(room, cancellationToken)
@@ -184,11 +191,18 @@ public sealed class JobChange(
     }
 
     /// <summary>
-    /// Cancels a job its host refuses. Nobody asked for silence, so the webhook still hears of the pages, the refused
-    /// one last.
+    /// Sends no further page on its way. The job is cancelled once those under way have ended, as they may be paid for.
     /// </summary>
-    public void CancelRefused(string by)
+    public void Refuse(string by) =>
+        Progress = Progress with
+        {
+            RefusedBy = Progress.RefusedBy ?? by
+        };
+
+    // Nobody asked for silence, so the webhook still hears of the pages
+    private void CancelRefused(string by)
     {
+        session.LastModifiedBy = by;
         EndCancelled(by);
         if (Progress.TellsOfCancel) Tell(WebhookEvent.Completed);
     }

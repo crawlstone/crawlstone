@@ -26,7 +26,7 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
 
     public async Task FinishAsync(Guid jobId, Guid pageId, PageOutcome outcome, CancellationToken cancellationToken)
     {
-        await using var session = changes.Open(outcome.EndsJobBy);
+        await using var session = changes.Open();
 
         // Before the lock, since megabytes take their time; without a commit the blob was never there
         var blob = await SaveResultAsync(session, outcome.Result, cancellationToken);
@@ -55,11 +55,8 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         if (WentWithoutActions(job!, page, outcome)) change.CountWithoutActions();
         if (outcome.Findings is { } findings) await frontier.AddAsync(page, findings, cancellationToken);
 
-        if (outcome.EndsJobBy is { } by)
-            change.CancelRefused(by);
-        else
-            await GoOnAsync(change, job!, page, outcome, cancellationToken);
-
+        if (outcome.EndsJobBy is { } by) change.Refuse(by);
+        await GoOnAsync(change, job!, page, outcome, cancellationToken);
         await changes.SaveAsync(change, cancellationToken);
     }
 
@@ -77,7 +74,8 @@ public sealed class PageFinisher(JobChanges changes, IBlobStore blobs, TimeProvi
         JobChange change, Job job, JobPage page, PageOutcome outcome, CancellationToken cancellationToken)
     {
         // Without its start a crawl has nowhere to go, unless a sitemap showed the way
-        var isLost = page.IsStartOf(job) && change.Progress is { IsDone: true, Discovered: 1 };
+        var isRefused = change.Progress.RefusedBy is not null;
+        var isLost = !isRefused && page.IsStartOf(job) && change.Progress is { IsDone: true, Discovered: 1 };
         var failure = outcome.Findings?.Failure ?? (isLost ? outcome.Error?.Message : null);
 
         if (failure is not null)

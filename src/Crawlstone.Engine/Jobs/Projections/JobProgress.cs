@@ -67,6 +67,11 @@ public sealed record JobProgress
     public Uri? LandedAt { get; init; }
 
     /// <summary>
+    /// Who refused the job more pages, <c>null</c> while it goes on. Those under way still come to their end.
+    /// </summary>
+    public string? RefusedBy { get; init; }
+
+    /// <summary>
     /// The events the job's webhook wants, empty for a job without a webhook.
     /// </summary>
     public IReadOnlyList<WebhookEvent> WebhookEvents { get; init; } = [];

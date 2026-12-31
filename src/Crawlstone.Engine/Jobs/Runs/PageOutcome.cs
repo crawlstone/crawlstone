@@ -55,7 +55,7 @@ public sealed record PageOutcome(ScrapeResult? Result, CrawlstoneError? Error, T
     public bool IsLast { get; init; }
 
     /// <summary>
-    /// Who cancels the job with this page, <c>null</c> when it goes on.
+    /// Who refuses the job more pages, <c>null</c> when it goes on.
     /// </summary>
     public string? EndsJobBy { get; init; }
 
