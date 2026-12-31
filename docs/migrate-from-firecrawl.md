@@ -18,8 +18,8 @@ Crawlstone answers Firecrawl's API under `/v2`. Most apps only need another addr
 | Firecrawl's Python SDK | `Firecrawl(api_key=key, api_url="https://crawlstone.example.com")` |
 | No SDK | `https://crawlstone.example.com/v2/…` in place of `https://api.firecrawl.dev/v2/…` |
 
-The Base URL of n8n's Firecrawl node ends in `/v2`. An app that calls `api.firecrawl.dev/v1` can't switch this way.
-To go back, restore the two settings.
+There are guides for [n8n](connect/n8n.md), [Open WebUI](connect/open-webui.md) and [Hermes](connect/hermes.md).
+An app that calls `api.firecrawl.dev/v1` can't switch this way. To go back, restore the two settings.
 
 The .NET SDK worked with all 30 releases from 1.0.0 to 1.17.0 in a run by hand, and the test suite covers the latest.
 Every method of the JavaScript SDK 4.61.0 and the Python SDK 4.63.0 was tried, and so were searches, scrapes, maps and
