@@ -13,16 +13,23 @@ internal static partial class LoggedText
 
     private const string Redacted = "redacted";
 
+    // What stands behind the `//` of others may be a secret itself
+    private static readonly string[] HostSchemes =
+        [Uri.UriSchemeFtp, Uri.UriSchemeFtps, Uri.UriSchemeWs, Uri.UriSchemeWss];
+
     // The URL with its query, but no user info and no value of a parameter named like a secret
     public static string? Of(Uri url)
     {
-        var isWeb = url.IsAbsoluteUri && (url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps);
-        if (!isWeb || !url.HasReadableHost) return null;
+        if (!url.IsAbsoluteUri || !url.HasReadableHost) return null;
+
+        // Of a refused one no more than its host, since a secret isn't found where there may be no query
+        var isWeb = url.Scheme == Uri.UriSchemeHttp || url.Scheme == Uri.UriSchemeHttps;
+        if (!isWeb && !HostSchemes.Contains(url.Scheme)) return null;
 
         var port = url.IsDefaultPort ? "" : $":{url.Port}";
-        var written = $"{url.Scheme}://{FullHostOf(url)}{port}{url.PathAndQuery}";
+        var path = isWeb ? url.PathAndQuery : "/";
 
-        return Of(written);
+        return Of($"{url.Scheme}://{FullHostOf(url)}{port}{path}");
     }
 
     public static string? HostOf(Uri url) =>
