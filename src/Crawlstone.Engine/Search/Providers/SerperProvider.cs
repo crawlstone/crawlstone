@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net.Http.Json;
 using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Requests;
@@ -24,24 +23,9 @@ internal sealed class SerperProvider(
 
     private string Key => options.CurrentValue.ApiKey.Trim();
 
-    public async Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await AskAsync(query, cancellationToken);
-        }
-        catch (SearchProviderException failure)
-            when (failure.IsRefusedQuery && query is { Location: not null, Page: 1 })
-        {
-            // Its reference names no answer to an unknown place. Further pages are asked only of a known one
-            var withoutLocation = query with
-            {
-                Location = null
-            };
-
-            return await AskAsync(withoutLocation, cancellationToken);
-        }
-    }
+    // Its reference names no answer to an unknown place
+    public Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken) =>
+        PlaceRetry.AskAsync(query, asked => AskAsync(asked, cancellationToken));
 
     private async Task<ProviderResult> AskAsync(ProviderQuery query, CancellationToken cancellationToken)
     {
@@ -88,31 +72,10 @@ internal sealed class SerperProvider(
             Count = Math.Min(query.Count, MaxCount),
             Page = query.Page,
             Country = query.Country?.ToLowerInvariant(),
-            Language = LanguageOf(query.Language),
+            Language = GoogleTerms.LanguageOf(query.Language),
             Location = query.Location,
-            TimeFilter = TimeFilterOf(query.TimeRange),
+            TimeFilter = GoogleTerms.TimeFilterOf(query.TimeRange),
             Safe = query.SafeSearch ? "active" : null
-        };
-
-    // Google lists these two under other codes than SearXNG and Brave
-    private static string? LanguageOf(string? language) =>
-        language?.ToLowerInvariant() switch
-        {
-            "nb" => "no",
-            "zh" => "zh-cn",
-            var other => other
-        };
-
-    private static string? TimeFilterOf(TimeRange? range) =>
-        range switch
-        {
-            null => null,
-            { Preset: TimeRangePreset.Day } => "qdr:d",
-            { Preset: TimeRangePreset.Week } => "qdr:w",
-            { Preset: TimeRangePreset.Month } => "qdr:m",
-            { Preset: TimeRangePreset.Year } => "qdr:y",
-            _ => string.Create(
-                CultureInfo.InvariantCulture, $"cdr:1,cd_min:{range.From:MM/dd/yyyy},cd_max:{range.To:MM/dd/yyyy}")
         };
 
     private static ProviderHit HitOf(SerperResult result) =>
