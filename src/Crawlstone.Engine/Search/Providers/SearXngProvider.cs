@@ -19,6 +19,8 @@ internal sealed class SearXngProvider(
 
     public SearchProviderKind Kind => SearchProviderKind.SearXng;
 
+    public bool IsPaid => false;
+
     public bool IsConfigured => options.CurrentValue.BaseUrl.Length > 0;
 
     public IReadOnlySet<SearchSource> Sources { get; } =

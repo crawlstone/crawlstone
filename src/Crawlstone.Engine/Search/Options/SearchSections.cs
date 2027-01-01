@@ -16,6 +16,10 @@ public static class SearchSections
                 Label: "Scrapes per search",
                 Help: "How many hits of one search are scraped at the same time."),
             new(
+                Name: nameof(SearchOptions.MaxPaidCalls),
+                Label: "Paid calls per search",
+                Help: "How many pages of hits one search may ask of the hosted providers. Each is a call they bill."),
+            new(
                 Name: nameof(SearchOptions.CooldownSeconds),
                 Label: "Provider rest",
                 Help: "How long a provider is skipped after a spent quota or a refused key.")

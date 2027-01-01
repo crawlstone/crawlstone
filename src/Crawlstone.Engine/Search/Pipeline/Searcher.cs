@@ -5,15 +5,17 @@ using Crawlstone.Engine.Fetch;
 using Crawlstone.Engine.Infrastructure.Errors;
 using Crawlstone.Engine.Infrastructure.Security.Callers;
 using Crawlstone.Engine.Scrape;
-using Crawlstone.Engine.Search.Pipeline;
+using Crawlstone.Engine.Search.Options;
 using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Search.Results;
+using Microsoft.Extensions.Options;
 
 namespace Crawlstone.Engine.Search.Pipeline;
 
 // From a query to its hits, scraped when asked, all within the request's timeout
 internal sealed class Searcher(
-    RequestLog log, SourceSearch sources, HitScraper hits, IPageExtractors extractors, NetworkClock clock) : ISearcher
+    RequestLog log, SourceSearch sources, HitScraper hits, IPageExtractors extractors, NetworkClock clock,
+    IOptionsMonitor<SearchOptions> options) : ISearcher
 {
     public Task<SearchResult> SearchAsync(SearchRequest request, Caller caller, CancellationToken cancellationToken) =>
         log.RecordAsync(
@@ -55,8 +57,9 @@ internal sealed class Searcher(
         using var deadline = new Deadline(
             TimeSpan.FromMilliseconds(request.TimeoutMs), clock, cancellationToken);
 
+        var limits = new SearchLimits(deadline, new(options.CurrentValue.MaxPaidCalls));
         var searches = request.Sources
-            .Select(source => sources.SearchAsync(request, source, deadline))
+            .Select(source => sources.SearchAsync(request, source, limits))
             .ToList();
 
         var outcomes = await Task.WhenAll(searches);

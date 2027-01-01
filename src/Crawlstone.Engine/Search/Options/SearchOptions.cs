@@ -28,6 +28,11 @@ public sealed class SearchOptions
     public int ScrapeConcurrency { get; set; } = 5;
 
     /// <summary>
+    /// How many pages of hits one search may ask of the hosted providers, which bill each, for all its sources.
+    /// </summary>
+    public int MaxPaidCalls { get; set; } = 15;
+
+    /// <summary>
     /// How long a provider is skipped after a spent quota or a refused key, in seconds.
     /// </summary>
     public int CooldownSeconds { get; set; } = 300;

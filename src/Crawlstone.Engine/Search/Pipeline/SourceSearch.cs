@@ -19,8 +19,9 @@ internal sealed class SourceSearch(
     public bool HasProvider(SearchSource source) => ProvidersOf(source).Count > 0;
 
     // Never fails for a provider's sake; a caller that gave up is the only exception
-    public async Task<SourceOutcome> SearchAsync(SearchRequest request, SearchSource source, Deadline deadline)
+    public async Task<SourceOutcome> SearchAsync(SearchRequest request, SearchSource source, SearchLimits limits)
     {
+        var deadline = limits.Deadline;
         var failures = new List<string>();
         SearchProviderKind? foundNothing = null;
 
@@ -35,11 +36,17 @@ internal sealed class SourceSearch(
                 continue;
             }
 
+            if (!limits.PaidCalls.TryTake(provider))
+            {
+                failures.Add($"{name}: not asked, since this search may make no more paid calls.");
+                continue;
+            }
+
             var settings = cooldowns.Settings;
 
             try
             {
-                var outcome = await PageThroughAsync(provider, request, source, deadline);
+                var outcome = await PageThroughAsync(provider, request, source, limits);
 
                 return outcome with
                 {
@@ -83,8 +90,9 @@ internal sealed class SourceSearch(
     ];
 
     private async Task<SourceOutcome> PageThroughAsync(
-        ISearchProvider provider, SearchRequest request, SearchSource source, Deadline deadline)
+        ISearchProvider provider, SearchRequest request, SearchSource source, SearchLimits limits)
     {
+        var deadline = limits.Deadline;
         var collector = new HitCollector(request, source);
         var warnings = new List<string>();
         var location = request.Location;
@@ -96,6 +104,16 @@ internal sealed class SourceSearch(
                 Location = location
             };
 
+            if (!provider.HasPage(query)) break;
+
+            // The first page's call was taken when the provider was chosen
+            if (page > 1 && !limits.PaidCalls.TryTake(provider))
+            {
+                warnings.Add(
+                    $"{ProviderNames.Of(provider.Kind)} was asked for no further page: this search may make no more "
+                    + "paid calls.");
+                break;
+            }
 
             var settings = cooldowns.Settings;
             ProviderResult result;

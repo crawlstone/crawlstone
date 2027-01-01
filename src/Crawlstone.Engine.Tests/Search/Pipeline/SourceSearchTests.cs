@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using Crawlstone.Engine.Search.Options;
+using Crawlstone.Engine.Search.Pipeline;
 using Crawlstone.Engine.Search.Providers;
 using Crawlstone.Engine.Search.Requests;
 using Crawlstone.Engine.Tests.Search.Support;
@@ -575,6 +576,78 @@ public sealed class SourceSearchTests : UnitTestBase, IDisposable
         // Assert
         await search.Should().ThrowAsync<OperationCanceledException>();
     }
+
+    [Fact]
+    public async Task Given_No_Paid_Call_Left_Further_Pages_Are_Not_Asked_And_A_Warning_Tells()
+    {
+        // Arrange
+        _searches.Options.Change(new() { Order = ["Serper", "SearXng"], MaxPaidCalls = 2 });
+        FindsPagesWithoutEnd(_searches.Serper);
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request with { Limit = 100 }, Ct);
+
+        // Assert
+        _searches.Serper.Queries.Should().HaveCount(2);
+        outcome.Hits.Should().HaveCount(2);
+        outcome.Warnings.Should().Equal(
+            "Serper was asked for no further page: this search may make no more paid calls.");
+    }
+
+    [Fact]
+    public async Task Given_Two_Sources_They_Share_The_Paid_Calls_And_SearXNG_Answers_The_Rest()
+    {
+        // Arrange
+        var paidCalls = new PaidCalls(1);
+        _searches.Options.Change(new() { Order = ["Serper", "SearXng"] });
+        _searches.Serper.Finds("https://a.test/");
+        _searches.SearXng.Finds("https://b.test/");
+
+        // Act
+        var web = await _searches.SearchAsync(Request with { Limit = 1 }, Ct, SearchSource.Web, paidCalls);
+        var news = await _searches.SearchAsync(Request with { Limit = 1 }, Ct, SearchSource.News, paidCalls);
+
+        // Assert
+        web.Provider.Should().Be(SearchProviderKind.Serper);
+        news.Provider.Should().Be(SearchProviderKind.SearXng);
+        news.Failures.Should().Equal("Serper: not asked, since this search may make no more paid calls.");
+    }
+
+    [Fact]
+    public async Task Given_No_Paid_Call_Left_SearXNG_Is_Still_Asked_For_Every_Page()
+    {
+        // Arrange
+        _searches.Options.Change(new() { MaxPaidCalls = 1 });
+        FindsPagesWithoutEnd(_searches.SearXng);
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request with { Limit = 100 }, Ct);
+
+        // Assert
+        _searches.SearXng.Queries.Should().HaveCount(5);
+        outcome.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Given_A_Provider_Without_A_Further_Page_It_Takes_No_Paid_Call()
+    {
+        // Arrange
+        var paidCalls = new PaidCalls(2);
+        _searches.Options.Change(new() { Order = ["Serper"] });
+        _searches.Serper.LastPage = 1;
+        FindsPagesWithoutEnd(_searches.Serper);
+
+        // Act
+        var outcome = await _searches.SearchAsync(Request, Ct, SearchSource.Images, paidCalls);
+
+        // Assert
+        outcome.Warnings.Should().BeEmpty();
+        paidCalls.TryTake(_searches.Serper).Should().BeTrue();
+    }
+
+    private static void FindsPagesWithoutEnd(FakeProvider provider) =>
+        provider.Answer = (query, _) =>
+            Task.FromResult(FakeProvider.ResultOf($"https://a.test/{query.Page}"));
 
     private void FindsNothingWhileMostEnginesAnswer()
     {

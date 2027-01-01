@@ -70,6 +70,30 @@ public class PostSearchEndpointTests(SearchingFixture fixture) : SearchingTestBa
     }
 
     [Fact]
+    public async Task Given_More_Pages_Than_Paid_Calls_Its_Sources_Stop_At_The_Setting_Together()
+    {
+        // Arrange
+        var asked = 0;
+        Fixture.SearXngAnswers(Searching.Query, ProviderAnswers.SearXngWithout("duckduckgo"));
+        Fixture.BraveAnswers(
+            Searching.Query,
+            context =>
+            {
+                var results = new[] { new { url = $"https://a.test/{Interlocked.Increment(ref asked)}", title = "A" } };
+                return ProviderAnswers.Json(new { type = "search", web = new { results }, results })(context);
+            });
+
+        // Act
+        var result = await PostAsync(new { query = Searching.Query, limit = 100, sources = new[] { "web", "news" } }, 200);
+
+        // Assert
+        var body = Body(result);
+        asked.Should().Be(SearchingFixture.MaxPaidCalls);
+        body["web"]!.AsArray().Should().NotBeEmpty();
+        body["news"]!.AsArray().Should().NotBeEmpty();
+    }
+
+    [Fact]
     public async Task Given_Every_Provider_Failing_It_Is_Unavailable_Without_Their_Words()
     {
         // Arrange

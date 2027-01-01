@@ -178,18 +178,25 @@ public class BraveProviderTests : UnitTestBase
         site.Loopback.Requests.Should().ContainSingle();
     }
 
-    [Fact]
-    public async Task Given_A_Second_Page_Of_Images_Nothing_Is_Asked()
+    [Theory]
+    [InlineData("Images", 1, true)]
+    [InlineData("Images", 2, false)]
+    [InlineData("Web", 10, true)]
+    [InlineData("Web", 11, false)]
+    public async Task Has_One_Page_Of_Images_And_Ten_Of_The_Rest(string source, int page, bool hasPage)
     {
         // Arrange
         await using var site = await ProviderSite.StartAsync(Searching.Key);
 
+        var query = ProviderQueries.Of(Searching.Query, Enum.Parse<SearchSource>(source)) with
+        {
+            Page = page
+        };
+
         // Act
-        var result = await site.Brave.SearchAsync(
-            ProviderQueries.Of(Searching.Query, SearchSource.Images) with { Page = 2 }, Ct);
+        var result = site.Brave.HasPage(query);
 
         // Assert
-        result.Hits.Should().BeEmpty();
-        site.Loopback.Requests.Should().BeEmpty();
+        result.Should().Be(hasPage);
     }
 }

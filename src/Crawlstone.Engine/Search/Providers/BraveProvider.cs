@@ -26,6 +26,8 @@ internal sealed class BraveProvider(
 
     public SearchProviderKind Kind => SearchProviderKind.Brave;
 
+    public bool IsPaid => true;
+
     public bool IsConfigured => Key.Length > 0;
 
     public IReadOnlySet<SearchSource> Sources { get; } =
@@ -33,14 +35,12 @@ internal sealed class BraveProvider(
 
     private string Key => options.CurrentValue.ApiKey.Trim();
 
+    // Images come in one piece
+    public bool HasPage(ProviderQuery query) =>
+        query.Page - 1 <= (query.Source is SearchSource.Images ? 0 : MaxOffset);
+
     public async Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
     {
-        var isImages = query.Source is SearchSource.Images;
-        var offset = query.Page - 1;
-
-        // Images come in one piece
-        if (offset > MaxOffset || (isImages && offset > 0)) return new([]);
-
         using var request = new HttpRequestMessage(HttpMethod.Get, AddressOf(query));
         request.Headers.Add("X-Subscription-Token", Key);
         request.Headers.Add("Accept", "application/json");

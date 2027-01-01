@@ -13,6 +13,7 @@ public sealed class SearchOptionsValidator : SettingsValidator<SearchOptions>
             .WithMessage("{PropertyName} takes SearXng, Brave and Serper, each at most once.");
 
         RuleFor(options => options.ScrapeConcurrency).Between(1, 50);
+        RuleFor(options => options.MaxPaidCalls).Between(1, 15);
         RuleFor(options => options.CooldownSeconds).Between(0, 86_400);
     }
 }

@@ -12,15 +12,21 @@ internal sealed class FakeProvider(SearchProviderKind kind) : ISearchProvider
 
     public SearchProviderKind Kind => kind;
 
+    public bool IsPaid => kind is not SearchProviderKind.SearXng;
+
     public bool IsConfigured { get; set; } = true;
 
     public IReadOnlySet<SearchSource> Sources { get; set; } =
         new HashSet<SearchSource> { SearchSource.Web, SearchSource.News, SearchSource.Images };
 
+    public int LastPage { get; set; } = int.MaxValue;
+
     public Func<ProviderQuery, CancellationToken, Task<ProviderResult>> Answer { get; set; } =
         (_, _) => Task.FromResult(new ProviderResult([]));
 
     public IReadOnlyList<ProviderQuery> Queries => [.. _queries];
+
+    public bool HasPage(ProviderQuery query) => query.Page <= LastPage;
 
     public Task<ProviderResult> SearchAsync(ProviderQuery query, CancellationToken cancellationToken)
     {

@@ -10,10 +10,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Crawlstone.Engine.Tests.Search.Support;
 
-// The app with all three providers set up, each answered by the test site, and everything it logs on record
+// The app with three providers set up, each answered by the test site, and everything it logs on record
 public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server)
 {
     public const string Key = "fake-provider-key-0123456789";
+
+    public const int MaxPaidCalls = 3;
 
     private readonly ConcurrentDictionary<string, RequestDelegate> _searXng = new();
 
@@ -37,12 +39,14 @@ public sealed class SearchingFixture(PostgresServer server) : FixtureBase(server
         Site.Host("127.0.0.1")
             .Answer("/search", AnswerSearXngAsync)
             .Answer("/brave/web/search", context => AnswerAsync(_brave, context.Request.Query["q"]!, context))
+            .Answer("/brave/news/search", context => AnswerAsync(_brave, context.Request.Query["q"]!, context))
             .Answer("/serper/search", AnswerSerperAsync);
 
         builder.UseSetting(ChromeOptions.EnvironmentVariable, TestChrome.Path);
         builder.UseSetting("SearXng:BaseUrl", loopback);
         builder.UseSetting("Brave:ApiKey", Key);
         builder.UseSetting("Serper:ApiKey", Key);
+        builder.UseSetting("Search:MaxPaidCalls", $"{MaxPaidCalls}");
         builder.ConfigureServices(services =>
         {
             Logs.Register(services);

@@ -26,7 +26,8 @@ internal sealed class SourceSearches : IDisposable
     public FakeTimeProvider Clock { get; } = new();
 
     public async Task<SourceOutcome> SearchAsync(
-        SearchRequest request, CancellationToken cancellationToken, SearchSource source = SearchSource.Web)
+        SearchRequest request, CancellationToken cancellationToken, SearchSource source = SearchSource.Web,
+        PaidCalls? paidCalls = null)
     {
         var clock = new NetworkClock(TimeProvider.System);
         var sources = new SourceSearch(
@@ -35,7 +36,9 @@ internal sealed class SourceSearches : IDisposable
         using var deadline = new Deadline(
             TimeSpan.FromMilliseconds(request.TimeoutMs), clock, cancellationToken);
 
-        return await sources.SearchAsync(request, source, deadline);
+        var limits = new SearchLimits(deadline, paidCalls ?? new(Options.CurrentValue.MaxPaidCalls));
+
+        return await sources.SearchAsync(request, source, limits);
     }
 
     public void Dispose() => _cooldowns.Dispose();

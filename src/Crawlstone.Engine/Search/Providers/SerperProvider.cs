@@ -16,6 +16,8 @@ internal sealed class SerperProvider(
 
     public SearchProviderKind Kind => SearchProviderKind.Serper;
 
+    public bool IsPaid => true;
+
     public bool IsConfigured => Key.Length > 0;
 
     public IReadOnlySet<SearchSource> Sources { get; } =

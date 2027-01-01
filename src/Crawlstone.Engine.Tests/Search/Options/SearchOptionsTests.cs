@@ -48,4 +48,21 @@ public class SearchOptionsTests : UnitTestBase
         problems.Should().ContainSingle();
         problems[0].ErrorMessage.Should().Be("Search:Order takes SearXng, Brave and Serper, each at most once.");
     }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    [InlineData(15, true)]
+    [InlineData(16, false)]
+    public void Given_A_Number_Of_Paid_Calls_It_Lies_Within_What_A_Search_Can_Use(int calls, bool isValid)
+    {
+        // Arrange
+        var options = new SearchOptions { MaxPaidCalls = calls };
+
+        // Act
+        var result = new SearchOptionsValidator().Validate(options);
+
+        // Assert
+        result.IsValid.Should().Be(isValid);
+    }
 }
