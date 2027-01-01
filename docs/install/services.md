@@ -146,7 +146,7 @@ creates its tables itself.
 
 ### SearXNG
 
-It searches the web. You can leave it out if you have a key for Brave or Serper. Then set `SEARXNG_BASE_URL` to nothing.
+It searches the web. You can leave it out if you have a key for Brave, Serper or Litescrape. Then set `SEARXNG_BASE_URL` to nothing.
 
 | Variable | Value |
 |---|---|

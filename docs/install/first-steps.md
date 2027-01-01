@@ -39,7 +39,7 @@ Everything here is optional, and you do it in the dashboard under **Settings** o
 |---|---|
 | [A language model](../dashboard/settings.md#language-model) | the formats `json`, `summary`, `question` and `highlights` |
 | [Proxies](../dashboard/proxies.md) | sites that refuse your server's address |
-| A key for Brave or Serper, under **Settings**, **Search** | searches when SearXNG finds nothing. They are asked after it |
+| A key for Brave, Serper or Litescrape, under **Settings**, **Search** | searches when SearXNG finds nothing. They are asked after it |
 | [A sign-in provider](../dashboard/sign-in.md#connect-a-provider) | your team, through OpenID Connect |
 
 ## Before you depend on it

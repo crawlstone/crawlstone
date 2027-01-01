@@ -16,11 +16,13 @@ public static class SearchConfiguration
         services.AddOptionsWithFluentValidation<SearchOptions>(SearchOptions.Section);
         services.AddOptionsWithFluentValidation<BraveOptions>(BraveOptions.Section);
         services.AddOptionsWithFluentValidation<SerperOptions>(SerperOptions.Section);
+        services.AddOptionsWithFluentValidation<LitescrapeOptions>(LitescrapeOptions.Section);
         services.AddOptionsWithFluentValidation<SearXngOptions>(SearXngOptions.Section);
 
         services.AddEditableSection<SearchOptions>(SearchSections.Search);
         services.AddEditableSection<BraveOptions>(SearchSections.Brave);
         services.AddEditableSection<SerperOptions>(SearchSections.Serper);
+        services.AddEditableSection<LitescrapeOptions>(SearchSections.Litescrape);
         services.AddEditableSection<SearXngOptions>(SearchSections.SearXng);
 
         services.AddSingleton<ISearcher, Searcher>();
@@ -30,12 +32,14 @@ public static class SearchConfiguration
         services.AddSingleton<ISearchProvider, SearXngProvider>();
         services.AddSingleton<ISearchProvider, BraveProvider>();
         services.AddSingleton<ISearchProvider, SerperProvider>();
+        services.AddSingleton<ISearchProvider, LitescrapeProvider>();
         services.AddOptions<SearchEndpoints>();
 
         // SearXNG stands in the private network, past which no proxy reaches it
         services.AddProviderClient(SearXngProvider.ClientName, _ => Handler(useProxy: false));
         services.AddProviderClient(BraveProvider.ClientName, HandlerToTheInternet);
         services.AddProviderClient(SerperProvider.ClientName, HandlerToTheInternet);
+        services.AddProviderClient(LitescrapeProvider.ClientName, HandlerToTheInternet);
 
         return services;
     }

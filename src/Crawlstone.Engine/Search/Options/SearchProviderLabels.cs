@@ -11,6 +11,7 @@ public static class SearchProviderLabels
                 SearchProviderKind.SearXng => "SearXNG",
                 SearchProviderKind.Brave => "Brave",
                 SearchProviderKind.Serper => "Serper",
+                SearchProviderKind.Litescrape => "Litescrape",
                 _ => "Unknown"
             };
     }

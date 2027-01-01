@@ -2102,7 +2102,8 @@
         "enum": [
           "searxng",
           "brave",
-          "serper"
+          "serper",
+          "litescrape"
         ]
       },
       "SearchRequest": {

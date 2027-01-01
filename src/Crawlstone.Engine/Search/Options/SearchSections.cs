@@ -71,4 +71,18 @@ public static class SearchSections
     {
         Description = "The hosted search of Serper, asked once it has a key."
     };
+
+    public static EditableSection Litescrape { get; } = new(
+        LitescrapeOptions.Section,
+        "Litescrape",
+        [
+            new(
+                Name: nameof(LitescrapeOptions.ApiKey),
+                Label: "API key",
+                Help: "The key of the Litescrape API.",
+                IsSecret: true)
+        ])
+    {
+        Description = "The hosted search of Litescrape, asked once it has a key."
+    };
 }

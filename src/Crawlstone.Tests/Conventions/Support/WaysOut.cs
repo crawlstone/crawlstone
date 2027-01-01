@@ -37,7 +37,8 @@ public static partial class WaysOut
         "src/Crawlstone.Engine/Search/Providers/ProviderHttp.cs",
         "src/Crawlstone.Engine/Search/Providers/BraveProvider.cs",
         "src/Crawlstone.Engine/Search/Providers/SearXngProvider.cs",
-        "src/Crawlstone.Engine/Search/Providers/SerperProvider.cs"
+        "src/Crawlstone.Engine/Search/Providers/SerperProvider.cs",
+        "src/Crawlstone.Engine/Search/Providers/LitescrapeProvider.cs"
     ];
 
     public static IReadOnlyCollection<string> Files => Known;

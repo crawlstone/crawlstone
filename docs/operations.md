@@ -197,7 +197,7 @@ protocol and `OTEL_EXPORTER_OTLP_HEADERS` with its key.
 | Only the logo after a deployment | `https://<domain>/_framework/blazor.web.js` must answer 200. If it does, look at the browser's console |
 | "Crawlstone can't read a stored secret" | its key was given up as lost; enter the secret again |
 | Somebody can't sign in | [When you are locked out](dashboard/sign-in.md#when-you-are-locked-out) |
-| Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave or Serper |
+| Search answers 503 | the engines block the server's address. Wait, update SearXNG, or enter a key for Brave, Serper or Litescrape |
 | Hits have nothing to do with the search | SearXNG asks Bing. Take the `engines` of the current [settings.yml](https://github.com/crawlstone/crawlstone/blob/main/deploy/searxng/settings.yml) and restart it |
 | A change of `searxng/settings.yml` does nothing | restart the `searxng` container |
 | "The browser did not start" | the log has Chrome's reason; with `BROWSER_SANDBOX=on` see [Chrome's sandbox](#chromes-sandbox) |

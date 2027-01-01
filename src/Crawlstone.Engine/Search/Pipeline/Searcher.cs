@@ -76,7 +76,8 @@ internal sealed class Searcher(
 
         var error = new CrawlstoneError(
             ErrorCode.SearchUnavailable,
-            "No search provider is set up. Add a SearXNG address or a Brave or Serper key to the configuration.")
+            "No search provider is set up. Add a SearXNG address, or a key for Brave, Serper or "
+            + "Litescrape, to the configuration.")
         {
             NotConfigured = true
         };

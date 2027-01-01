@@ -31,7 +31,9 @@ public class SearchOptionsTests : UnitTestBase
         // Assert
         options.FindOrder().Should().Equal(SearchProviderKind.Brave);
         new SearchOptions().FindOrder()
-            .Should().Equal(SearchProviderKind.SearXng, SearchProviderKind.Brave, SearchProviderKind.Serper);
+            .Should().Equal(
+                SearchProviderKind.SearXng, SearchProviderKind.Brave, SearchProviderKind.Serper,
+                SearchProviderKind.Litescrape);
     }
 
     [Fact]
@@ -46,7 +48,8 @@ public class SearchOptionsTests : UnitTestBase
         // Assert
         options.Order.Should().Equal("Bing");
         problems.Should().ContainSingle();
-        problems[0].ErrorMessage.Should().Be("Search:Order takes SearXng, Brave and Serper, each at most once.");
+        problems[0].ErrorMessage.Should().Be(
+            "Search:Order takes SearXng, Brave, Serper and Litescrape, each at most once.");
     }
 
     [Theory]

@@ -15,4 +15,9 @@ public sealed class SearchEndpoints
     /// The base address of the Serper search API.
     /// </summary>
     public Uri Serper { get; set; } = new("https://google.serper.dev/");
+
+    /// <summary>
+    /// The base address of the Litescrape API.
+    /// </summary>
+    public Uri Litescrape { get; set; } = new("https://api.litescrape.com/api/google/");
 }

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace Crawlstone.Engine.Tests.Search.Support;
 
-// The three adapters with the HTTP clients of the app, against a site on the loopback address
+// The adapters with the HTTP clients of the app, against a site on the loopback address
 internal sealed class ProviderSite : IAsyncDisposable
 {
     private readonly ServiceProvider _services;
@@ -24,6 +24,7 @@ internal sealed class ProviderSite : IAsyncDisposable
         SearXngOptions = new(new() { BaseUrl = $"http://127.0.0.1:{site.Port}" });
         BraveOptions = new(new() { ApiKey = key });
         SerperOptions = new(new() { ApiKey = key });
+        LitescrapeOptions = new(new() { ApiKey = key });
     }
 
     public static DateTimeOffset Now { get; } = new(2026, 11, 20, 8, 0, 0, TimeSpan.Zero);
@@ -38,6 +39,8 @@ internal sealed class ProviderSite : IAsyncDisposable
 
     private OptionsMonitorStub<SerperOptions> SerperOptions { get; }
 
+    private OptionsMonitorStub<LitescrapeOptions> LitescrapeOptions { get; }
+
     public FakeTimeProvider Clock { get; } = new(Now);
 
     // One, since it remembers which engines answer
@@ -47,12 +50,15 @@ internal sealed class ProviderSite : IAsyncDisposable
 
     public SerperProvider Serper => new(Clients, SerperOptions, Endpoints);
 
+    public LitescrapeProvider Litescrape => new(Clients, LitescrapeOptions, Endpoints);
+
     private IHttpClientFactory Clients => _services.GetRequiredService<IHttpClientFactory>();
 
     private IOptions<SearchEndpoints> Endpoints => Microsoft.Extensions.Options.Options.Create(new SearchEndpoints
     {
         Brave = new($"http://127.0.0.1:{Site.Port}/brave/"),
-        Serper = new($"http://127.0.0.1:{Site.Port}/serper/")
+        Serper = new($"http://127.0.0.1:{Site.Port}/serper/"),
+        Litescrape = new($"http://127.0.0.1:{Site.Port}/litescrape/")
     });
 
     public static async Task<ProviderSite> StartAsync(string key)

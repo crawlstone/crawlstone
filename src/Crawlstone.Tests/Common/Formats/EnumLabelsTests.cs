@@ -30,7 +30,7 @@ public class EnumLabelsTests : UnitTestBase
         var labels = Enum.GetValues<SearchProviderKind>().Select(provider => provider.Label);
 
         // Assert
-        labels.Should().Equal("SearXNG", "Brave", "Serper");
+        labels.Should().Equal("SearXNG", "Brave", "Serper", "Litescrape");
     }
 
     [Fact]

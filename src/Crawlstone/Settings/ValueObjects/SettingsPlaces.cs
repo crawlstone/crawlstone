@@ -24,7 +24,7 @@ public static class SettingsPlaces
         new("Cache", IconName.RotateCcwClock, Pages, ["Cache"]),
         new("Content", IconName.FileText, Results, ["Content"]),
         new("Language model", IconName.Bot, Results, ["Llm"]),
-        new("Search", IconName.Search, Results, ["Search", "SearXng", "Brave", "Serper"]),
+        new("Search", IconName.Search, Results, ["Search", "SearXng", "Brave", "Serper", "Litescrape"]),
         new("Jobs", IconName.Layers, Runs, ["Jobs"]),
         new("Limits", IconName.SlidersHorizontal, Runs, ["Limits"]),
         new("Webhooks", IconName.Bell, Runs, ["Webhooks"]),

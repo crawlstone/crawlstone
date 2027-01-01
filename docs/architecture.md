@@ -7,7 +7,7 @@ answers searches.
 API caller ──► /api/v1 ──────────┐
 API caller ──► /v2 (Firecrawl) ──┼─► Scrape ──► Fetch ────► plain HTTP, Chrome, or either through a proxy
 Dashboard ───► Blazor pages ─────┤       └─────► Content, Extraction ─► markdown, links, JSON, summary
-                                 ├─► Search ──► SearXNG, Brave or Serper ─► Scrape
+                                 ├─► Search ──► SearXNG or a paid one ─► Scrape
                                  └─► Jobs ────► durable queue ─► Scrape
 ```
 

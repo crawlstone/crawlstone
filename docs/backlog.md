@@ -7,9 +7,9 @@ What isn't built, isn't decided or doesn't work well. Delete a line once it is s
 - **A Dokploy template.** It holds a compose file without a folder beside it, so the seccomp profile and SearXNG's
   settings need another way in.
 - **Optional:** proxies (without them, sites that refuse Crawlstone stay closed), a language model (for `json` and
-  `summary`), a key for Brave or Serper (SearXNG's engines block some servers).
-- **Never tried with the real thing:** a bought proxy, a language model, Brave and Serper with a key, a public
-  webhook receiver, weeks of load, screen readers.
+  `summary`), a key for Brave, Serper or Litescrape (SearXNG's engines block some servers).
+- **Never tried with the real thing:** a bought proxy, a language model, Brave, Serper and Litescrape with a key, a
+  public webhook receiver, weeks of load, screen readers.
 
 ## Defaults you may want to change
 

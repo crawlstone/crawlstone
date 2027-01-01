@@ -153,18 +153,19 @@ You add the proxies themselves [in the dashboard](dashboard/proxies.md).
 
 ## Search
 
-Crawlstone asks the providers in order. SearXNG needs no key. Brave and Serper bill each call and are only asked
-once you enter their key.
+Crawlstone asks the providers in order. SearXNG needs no key. Brave, Serper and Litescrape bill each call and are
+only asked once you enter their key.
 
 | Variable | Default | What it does |
 |---|---|---|
-| `SEARCH_ORDER_0`, `SEARCH_ORDER_1`, `SEARCH_ORDER_2` | `SearXng`, `Brave`, `Serper` | Which providers are asked, and in which order. |
+| `SEARCH_ORDER_0`, `SEARCH_ORDER_1`, `SEARCH_ORDER_2`, `SEARCH_ORDER_3` | `SearXng`, `Brave`, `Serper`, `Litescrape` | Which providers are asked, and in which order. |
 | `SEARCH_SCRAPE_CONCURRENCY` | `5` | Hits of one search scraped at once, 1 to 50. |
 | `SEARCH_MAX_PAID_CALLS` | `15` | How many pages of hits one search may ask of the billed providers, 1 to 15. |
 | `SEARCH_COOLDOWN_SECONDS` | `300` | How long a provider rests after a rate limit or a refused key, up to a day. |
 | `SEARXNG_BASE_URL` | `http://searxng:8080` | Where SearXNG answers. Empty does without it. |
 | `BRAVE_API_KEY` | | The key for Brave Search. |
 | `SERPER_API_KEY` | | The key for Serper. |
+| `LITESCRAPE_API_KEY` | | The key for Litescrape. |
 
 ## Language model
 

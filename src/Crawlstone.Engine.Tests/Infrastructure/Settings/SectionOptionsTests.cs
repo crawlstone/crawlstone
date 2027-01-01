@@ -16,8 +16,8 @@ public class SectionOptionsTests(JobsFixture fixture) : JobsTestBase(fixture)
 
         // Assert
         keys.Should().BeEquivalentTo(
-            "Fetch", "Browser", "Proxies", "Cache", "Content", "Llm", "Search", "SearXng", "Brave", "Serper", "Jobs",
-            "Limits", "Webhooks", "Retention");
+            "Fetch", "Browser", "Proxies", "Cache", "Content", "Llm", "Search", "SearXng", "Brave", "Serper",
+            "Litescrape", "Jobs", "Limits", "Webhooks", "Retention");
     }
 
     [Fact]

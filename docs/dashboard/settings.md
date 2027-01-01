@@ -26,7 +26,7 @@ stays, and the list marks the section as **Not saved**. It is gone once you leav
 | **Cache** | Whether a stored page may answer a request, and how old it may be |
 | **Content** | How much of a page or document is read |
 | **Language model** | See [below](#language-model) |
-| **Search** | SearXNG's address and the keys of Brave and Serper |
+| **Search** | SearXNG's address and the keys of Brave, Serper and Litescrape |
 | **Jobs** | How many pages crawls and batches fetch at once, and how long results stay |
 | **Limits** | How much API keys may ask for |
 | **Webhooks** | See [below](#webhooks) |

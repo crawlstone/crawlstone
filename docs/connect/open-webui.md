@@ -25,4 +25,4 @@ Then turn on web search in a chat and ask something. The search and the pages it
 [request log](../dashboard/activity.md).
 
 If nothing is found, the search engines may block your server. Connect
-[Brave or Serper](../install/first-steps.md#connect-what-you-need) then.
+[Brave, Serper or Litescrape](../install/first-steps.md#connect-what-you-need) then.

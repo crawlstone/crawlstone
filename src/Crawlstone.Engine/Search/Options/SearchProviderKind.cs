@@ -19,5 +19,9 @@ public enum SearchProviderKind
     /// <summary>
     /// The hosted search API of Serper.
     /// </summary>
-    Serper
+    Serper,
+    /// <summary>
+    /// The hosted search API of Litescrape.
+    /// </summary>
+    Litescrape
 }

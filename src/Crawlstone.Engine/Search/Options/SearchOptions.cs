@@ -8,11 +8,13 @@ public sealed class SearchOptions
     public const string Section = "Search";
 
     private static readonly SearchProviderKind[] DefaultOrder =
-        [SearchProviderKind.SearXng, SearchProviderKind.Brave, SearchProviderKind.Serper];
+    [
+        SearchProviderKind.SearXng, SearchProviderKind.Brave, SearchProviderKind.Serper, SearchProviderKind.Litescrape
+    ];
 
     /// <summary>
     /// The names of the providers in the order they are tried; the first that is set up and answers serves a search.
-    /// Empty for SearXNG, Brave, Serper.
+    /// Empty for SearXNG, Brave, Serper, Litescrape.
     /// </summary>
     public string[] Order
     {

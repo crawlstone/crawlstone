@@ -4,7 +4,7 @@ description: Search the web for pages, news and images, and get the hits as mark
 
 # Search
 
-`POST /api/v1/search` asks SearXNG, and then Brave or Serper if you [entered their keys](../configuration.md#search).
+`POST /api/v1/search` asks SearXNG, and then Brave, Serper or Litescrape if you [entered their keys](../configuration.md#search).
 
 ```bash
 curl https://crawlstone.example.com/api/v1/search \
