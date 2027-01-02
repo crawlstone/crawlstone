@@ -17,6 +17,14 @@ export default defineConfig({
   description: "Turn web pages into content a language model can read, on your own server.",
   icon: "/favicon.ico",
   logo: { light: "/wordmark-on-light.svg", dark: "/wordmark-on-dark.svg" },
+  // The picture of a shared link. Its address is a full one, or chats don't load it
+  head: [
+    ["meta", { property: "og:image", content: "https://docs.crawlstone.com/social.png" }],
+    ["meta", { property: "og:image:width", content: "1200" }],
+    ["meta", { property: "og:image:height", content: "630" }],
+    ["meta", { property: "og:image:alt", content: "Crawlstone Docs. Ember, a spider of stone, sits before the glow of lava." }],
+    ["meta", { name: "twitter:card", content: "summary_large_image" }],
+  ],
   globalStyles: path.join(import.meta.dirname, "styles/site.css"),
   route: {
     // The first four are no pages; the last two are for who works on Crawlstone and stay off the site
